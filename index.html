@@ -207,30 +207,7 @@
         .page { display: none; }
         .page.active { display: block; }
 
-       /* ============================================================= */
-/* 3. ULTRA PREMIUM MEDİKAL LOADER (DUAL-RING & MESH GLOW)       */
-/* ============================================================= */
-/* ============================================================= */
-/* 3. LOTTIE LOADER ARKA PLAN STİLİ                              */
-/* ============================================================= */
-.page-loader-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.8) 0%, rgba(7, 11, 22, 0.94) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    z-index: 999999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    transition: opacity 0.3s ease;
-}
-
-.page-loader-overlay.active {
-    display: flex !important;
-}
-
-        /* ------------------------------------------------------------- */
+              /* ------------------------------------------------------------- */
         /* 4. TEMEL KARTLAR & KAPSÜL SEKMELER (SEGMENTED CONTROL)        */
         /* ------------------------------------------------------------- */
         .kds-card { 
@@ -598,12 +575,12 @@
     display: block;
 }
 /* ============================================================= */
-/* YENİ NESİL KREM / BEYAZ BLUR & DOLAN BAR LOADER               */
+/* 3. GEOMETRİK SİYAH İNCE ÇİZGİLİ 3D LOADER                    */
 /* ============================================================= */
 .page-loader-overlay {
     position: fixed;
     top: 0; left: 0; width: 100vw; height: 100vh;
-    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.75) 0%, rgba(244, 246, 251, 0.88) 100%);
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.72) 0%, rgba(241, 245, 249, 0.88) 100%);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     z-index: 999999;
@@ -611,55 +588,153 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    transition: opacity 0.3s ease;
+    perspective: 900px;
 }
 
 .page-loader-overlay.active {
     display: flex !important;
 }
 
-.loader-card-box {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    padding: 32px 40px;
-    border-radius: 20px;
-    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.08);
+.geo-loader-stage {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 340px;
+    justify-content: center;
+    gap: 24px;
 }
 
-.loader-title {
+.geo-svg {
+    width: 170px;
+    height: 170px;
+    overflow: visible;
+    animation: geoStageMotion 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    transform-style: preserve-3d;
+}
+
+/* İnce siyah geometrik çizgi stili */
+.geo-line {
+    fill: none;
+    stroke: #0f172a;
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.geo-line-subtle {
+    fill: none;
+    stroke: #0f172a;
+    stroke-width: 0.9;
+    stroke-dasharray: 3 4;
+    opacity: 0.45;
+}
+
+/* Parçaların dönme merkezleri */
+.geo-part {
+    transform-origin: 80px 80px;
+}
+
+.geo-top    { animation: partTopMerge 3s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.geo-left   { animation: partLeftMerge 3s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.geo-right  { animation: partRightMerge 3s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.geo-core   { animation: partCoreMerge 3s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.geo-frame  { animation: partFrameMerge 3s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+
+/* Ana şeklin arkadan dönerek öne gelmesi ve kilitlenmesi (0% ve 100% aynı açıda: -45deg / 315deg) */
+@keyframes geoStageMotion {
+    0% {
+        transform: translateZ(-140px) rotateX(32deg) rotateY(-28deg) rotateZ(-45deg) scale(0.65);
+        opacity: 0.55;
+    }
+    40% {
+        transform: translateZ(45px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.12);
+        opacity: 1;
+    }
+    68% {
+        transform: translateZ(45px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.12);
+        opacity: 1;
+    }
+    100% {
+        transform: translateZ(-140px) rotateX(32deg) rotateY(-28deg) rotateZ(315deg) scale(0.65);
+        opacity: 0.55;
+    }
+}
+
+/* Üst yüzey ayrılma -> birleşme */
+@keyframes partTopMerge {
+    0%, 100% { transform: translate(0px, -24px) rotate(-14deg); opacity: 0.65; }
+    38%, 70% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
+}
+
+/* Sol yüzey ayrılma -> birleşme */
+@keyframes partLeftMerge {
+    0%, 100% { transform: translate(-22px, 14px) rotate(14deg); opacity: 0.65; }
+    38%, 70% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
+}
+
+/* Sağ yüzey ayrılma -> birleşme */
+@keyframes partRightMerge {
+    0%, 100% { transform: translate(22px, 14px) rotate(-14deg); opacity: 0.65; }
+    38%, 70% { transform: translate(0px, 0px) rotate(0deg); opacity: 1; }
+}
+
+/* İç üçgen çekirdek ayrılma -> birleşme */
+@keyframes partCoreMerge {
+    0%, 100% { transform: scale(0.55) rotate(60deg); opacity: 0.25; }
+    40%, 68% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Dış ince kesik çizgili çerçeve */
+@keyframes partFrameMerge {
+    0%, 100% { transform: scale(1.22) rotate(-30deg); opacity: 0.2; }
+    42%, 68% { transform: scale(1) rotate(0deg); opacity: 0.65; }
+}
+
+/* Şekil öne gelip birleştiğinde beliren şık "Yükleniyor" yazısı */
+.geo-loader-text-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    animation: geoTextReveal 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.geo-loader-text {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
     color: #0f172a;
-    font-weight: 800;
-    font-size: 13.5px;
-    letter-spacing: 2px;
+    letter-spacing: 5.5px;
     text-transform: uppercase;
-    margin-bottom: 16px;
+    padding-left: 5.5px; /* letter-spacing görsel ortalama */
 }
 
-.loader-progress-track {
-    width: 100%;
-    height: 8px;
-    background: #f1f5f9;
-    border-radius: 10px;
-    overflow: hidden;
-    position: relative;
+.geo-loader-underline {
+    height: 1.2px;
+    width: 56px;
+    background: #0f172a;
+    transform-origin: center;
+    animation: geoUnderlineScale 3s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.loader-progress-fill {
-    width: 0%;
-    height: 100%;
-    background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 100%);
-    border-radius: 10px;
-    animation: progressAnimation 2.2s ease-in-out infinite;
+@keyframes geoTextReveal {
+    0%, 22% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+    }
+    40%, 68% {
+        opacity: 1;
+        transform: translateY(0px) scale(1);
+    }
+    88%, 100% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
 }
 
-@keyframes progressAnimation {
-    0% { width: 0%; transform: translateX(0); }
-    50% { width: 75%; }
-    100% { width: 100%; transform: translateX(0); }
+@keyframes geoUnderlineScale {
+    0%, 25%  { transform: scaleX(0); opacity: 0; }
+    42%, 66% { transform: scaleX(1); opacity: 0.85; }
+    85%, 100%{ transform: scaleX(0); opacity: 0; }
 }
     </style>
 </head>
@@ -724,13 +799,41 @@
 
    <main class="main-content">
 <div id="page-loader" class="page-loader-overlay">
-            <div class="loader-card-box">
-                <div class="loader-title">VERİLER YÜKLENİYOR...</div>
-                <div class="loader-progress-track">
-                    <div class="loader-progress-fill"></div>
-                </div>
-            </div>
+    <div class="geo-loader-stage">
+        <svg class="geo-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- Dış ince kesik çizgili geometrik çerçeve -->
+            <g class="geo-part geo-frame">
+                <polygon class="geo-line-subtle" points="80,22 130.2,51 130.2,109 80,138 29.8,109 29.8,51" />
+            </g>
+
+            <!-- Üst Yüzey -->
+            <g class="geo-part geo-top">
+                <polygon class="geo-line" points="80,34 119.84,57 80,80 40.16,57" />
+            </g>
+
+            <!-- Sol Yüzey -->
+            <g class="geo-part geo-left">
+                <polygon class="geo-line" points="40.16,57 80,80 80,126 40.16,103" />
+            </g>
+
+            <!-- Sağ Yüzey -->
+            <g class="geo-part geo-right">
+                <polygon class="geo-line" points="80,80 119.84,57 119.84,103 80,126" />
+            </g>
+
+            <!-- İç Birleştirici Prizma & Merkez Noktası -->
+            <g class="geo-part geo-core">
+                <polygon class="geo-line" points="80,34 119.84,103 40.16,103" style="stroke-width: 1; opacity: 0.7;" />
+                <circle cx="80" cy="80" r="2.2" fill="#0f172a" />
+            </g>
+        </svg>
+
+        <div class="geo-loader-text-wrap">
+            <div class="geo-loader-text">Yükleniyor</div>
+            <div class="geo-loader-underline"></div>
         </div>
+    </div>
+</div>
         <header class="top-header">
             <div class="d-flex align-items-center gap-3">
                 <!-- Sol Menü Açma/Kapama Butonu (Doğrudan Tetiklemeli) -->
