@@ -1030,212 +1030,224 @@
                 </div>
             </section>
                    <!-- PERSONEL & KADRO ANALİZİ SAYFASI -->
-    <section id="personel-analiz" class="page">
-        <div class="kds-card" style="border-top: 4px solid var(--primary);">
-            
-                        <!-- ÜST BAŞLIK VE YENİLE BUTONU -->
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 border-bottom pb-3 mb-3">
-                <div>
-                    <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-person-badge-fill"></i> Personel & Kadro Analizi</h5>
-                </div>
-                <div class="d-flex gap-2">
-                    <button class="btn btn-sm btn-outline-primary px-3 py-2" style="border-radius:10px;" onclick="initPersonelAnalizDashboard()">
-                        <i class="bi bi-arrow-clockwise"></i> Verileri Yenile
-                    </button>
-                </div>
+<section id="personel-analiz" class="page">
+    <div class="kds-card" style="border-top: 4px solid var(--primary);">
+        
+        <!-- ÜST BAŞLIK VE YENİLE BUTONU -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 border-bottom pb-3 mb-3">
+            <div>
+                <h5 class="fw-bold mb-0 text-primary"><i class="bi bi-person-badge-fill"></i> Personel & Kadro Analizi</h5>
             </div>
-
-            <!-- YENİ: İÇ SEKMELER -->
-            <ul class="nav nav-pills d-flex mb-4 border rounded overflow-hidden" style="padding: 0; list-style: none;">
-                <li style="flex:1;">
-                    <button class="sub-tab-btn active w-100 border-0 text-center py-2" id="subtab-personel-genel-btn" onclick="window.switchPersonelSubTab('genel')">📊 Genel Görünüm</button>
-                </li>
-                <li style="flex:1;">
-                    <button class="sub-tab-btn w-100 border-0 text-center py-2" id="subtab-personel-kars-btn" onclick="window.switchPersonelSubTab('karsilastirma')">⚖️ Kurum Karşılaştırma</button>
-                </li>
-            </ul>
-
-            <!-- ========================================== -->
-            <!-- 1. SEKME: MEVCUT GENEL GÖRÜNÜM (BURASI AYNI KALIYOR) -->
-            <!-- ========================================== -->
-            <div id="personel-tab-genel">
-                <!-- Filtre Paneli -->
-                <div class="row g-3 mb-4 p-3 bg-light rounded border mx-0 align-items-end">
-                    <div class="col-md-2">
-                        <label class="form-label small fw-bold text-secondary">Başkanlık</label>
-                        <select id="p-f-baskanlik" class="form-select form-select-sm shadow-sm" onchange="window.baskanlikDegisti()">
-                            <option value="">Tüm Başkanlıklar</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold text-secondary">Kurum (Birim Adı)</label>
-                        <select id="p-f-kurum" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
-                            <option value="">Tüm Kurumlar</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-bold text-secondary">Sınıf Tanım</label>
-                        <select id="p-f-sinif" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
-                            <option value="">Tüm Sınıflar</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-bold text-secondary">Unvan Adı</label>
-                        <select id="p-f-unvan" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
-                            <option value="">Tüm Unvanlar</option>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold text-secondary">Branş Adı</label>
-                        <select id="p-f-brans" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
-                            <option value="">Tüm Branşlar</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- KPI Kartları -->
-                <div class="row g-3 mb-4 row-cols-1 row-cols-md-4">
-                    <div class="col">
-                        <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
-                            <div class="text-secondary small fw-bold">TOPLAM STD (STANDART)</div>
-                            <div class="fs-3 fw-bold text-dark" id="p-kpi-std">0</div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
-                            <div class="text-secondary small fw-bold">TOPLAM PDC</div>
-                            <div class="fs-3 fw-bold text-primary" id="p-kpi-pdc">0</div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
-                            <div class="text-secondary small fw-bold">TOPLAM PDC BOŞ</div>
-                            <div class="fs-3 fw-bold text-warning" id="p-kpi-bos">0</div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
-                            <div class="text-secondary small fw-bold">TOPLAM AKTİF ÇALIŞAN</div>
-                            <div class="fs-3 fw-bold text-success" id="p-kpi-aktif">0</div>
-                        </div>
-                    </div>
-                </div>
-                <!-- YENİ: TABLO BAŞLIĞI VE EXCEL BUTONU -->
-                <div class="d-flex justify-content-between align-items-center mb-2 mt-4">
-                    <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-table text-primary me-2"></i> Detaylı Personel Listesi</h6>
-                    <button class="btn btn-sm btn-outline-success px-3 py-2 fw-bold" style="border-radius:10px;" onclick="window.exportTableToExcel('personelAnalizTablo', 'Personel_Kadro_Analizi')">
-                        <i class="bi bi-file-earmark-excel"></i> Excel'e Aktar
-                    </button>
-                </div>
-
-              <!-- Veri Tablosu -->
-<div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-    <table class="table table-sm table-striped table-hover align-middle table-bordered" style="font-size: 11.5px;" id="personelAnalizTablo">
-        <thead class="table-dark" style="position: sticky; top: 0; z-index: 2;">
-            <tr>
-                <th>Başkanlık</th> 
-                <th>İlçe</th>
-                <th>Kurum (Birim Adı)</th>
-                <th>Sınıf</th>
-                <th>Unvan Adı</th>
-                <th>Branş Adı</th>
-                <th class="text-center">STD</th>
-                <th class="text-center">PDC</th>
-                <th class="text-center">PDC Boş</th>
-                <th class="text-center">Aktif Çalışan</th>
-            </tr>
-        </thead>
-        <tbody id="personelTableBody">
-            <tr><td colspan="10" class="text-center text-muted py-4">Veriler yükleniyor...</td></tr>
-        </tbody>
-    </table>
-</div>
-
-                <!-- Grafik Alanı -->
-                <div class="mt-5 border-top pt-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i> Kurum Bazlı Aktif Çalışan Dağılımı</h6>
-                    </div>
-                    <div style="height: 400px; position: relative;">
-                        <canvas id="personelAnalizChart"></canvas>
-                    </div>
-                </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary px-3 py-2" style="border-radius:10px;" onclick="initPersonelAnalizDashboard()">
+                    <i class="bi bi-arrow-clockwise"></i> Verileri Yenile
+                </button>
             </div>
-
-            <!-- ========================================== -->
-            <!-- 2. SEKME: KURUM KARŞILAŞTIRMA (YENİ)       -->
-            <!-- ========================================== -->
-            <div id="personel-tab-karsilastirma" style="display: none;">
-                <div class="alert alert-light border py-2 mb-4" style="border-radius:10px;">
-                    <i class="bi bi-info-circle-fill text-primary"></i> İki farklı kurum branş karşılaştırması.
-                </div>
-
-                <!-- Karşılaştırma Filtreleri -->
-                <div class="row g-3 mb-4 p-3 bg-light rounded border mx-0 align-items-end">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-bold text-secondary">1. Kurum (Sol)</label>
-                        <select id="kars-f-kurum1" class="form-select form-select-sm shadow-sm"></select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-bold text-secondary">2. Kurum (Sağ)</label>
-                        <select id="kars-f-kurum2" class="form-select form-select-sm shadow-sm"></select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label small fw-bold text-secondary">Karşılaştırılacak Branş</label>
-                        <select id="kars-f-brans" class="form-select form-select-sm shadow-sm"></select>
-                    </div>
-                    <div class="col-md-1">
-                        <button class="btn btn-primary w-100" onclick="window.karsilastirKurumlari()"><i class="bi bi-arrow-left-right"></i></button>
-                    </div>
-                </div>
-
-                <!-- Karşılaştırma Sonuç Alanı -->
-                <div id="karsilastirmaSonucAlani" style="display: none;">
-                    
-                    <!-- YENİ: PDF İNDİR BUTONU -->
-                    <div class="d-flex justify-content-end mb-3">
-                       <button class="btn btn-sm btn-danger px-3 py-2 fw-bold" style="border-radius:10px;" onclick="window.karsilastirmaPdfIndir()" id="btnPdfIndir">
-                            <i class="bi bi-file-earmark-pdf"></i> Raporu PDF Olarak İndir
-                        </button>
-                    </div>
-                    <!-- İki Kurumun Yan Yana Kartları -->
-                    <div class="row g-4 mb-4">
-                        <div class="col-md-6">
-                            <div class="p-4 border rounded bg-white shadow-sm text-center" style="border-top: 4px solid #4f46e5 !important; border-radius: 12px;">
-                                <h6 class="fw-bold text-dark mb-1" id="kars-kurum1-adi">Kurum 1</h6>
-                                <div class="text-muted small mb-3" id="kars-kurum1-rol">Başkanlık</div>
-                                <div class="row g-2">
-                                    <div class="col-4"><div class="text-secondary small fw-bold">STD</div><div class="fs-5 fw-bold" id="kars-k1-std">0</div></div>
-                                    <div class="col-4"><div class="text-secondary small fw-bold">PDC</div><div class="fs-5 fw-bold text-primary" id="kars-k1-pdc">0</div></div>
-                                    <div class="col-4"><div class="text-secondary small fw-bold">AKTİF</div><div class="fs-5 fw-bold text-success" id="kars-k1-aktif">0</div></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-4 border rounded bg-white shadow-sm text-center" style="border-top: 4px solid #f59e0b !important; border-radius: 12px;">
-                                <h6 class="fw-bold text-dark mb-1" id="kars-kurum2-adi">Kurum 2</h6>
-                                <div class="text-muted small mb-3" id="kars-kurum2-rol">Başkanlık</div>
-                                <div class="row g-2">
-                                    <div class="col-4"><div class="text-secondary small fw-bold">STD</div><div class="fs-5 fw-bold" id="kars-k2-std">0</div></div>
-                                    <div class="col-4"><div class="text-secondary small fw-bold">PDC</div><div class="fs-5 fw-bold text-primary" id="kars-k2-pdc">0</div></div>
-                                    <div class="col-4"><div class="text-secondary small fw-bold">AKTİF</div><div class="fs-5 fw-bold text-success" id="kars-k2-aktif">0</div></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Karşılaştırma Grafiği -->
-                    <div class="p-4 border rounded bg-white shadow-sm" style="border-radius: 12px;">
-                        <h6 class="fw-bold text-secondary mb-3 text-center"><i class="bi bi-bar-chart-steps"></i> Branş Bazlı Kapasite Karşılaştırma Grafiği</h6>
-                        <div style="height: 300px; position: relative;">
-                            <canvas id="karsilastirmaChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
         </div>
-    </section>
+
+        <!-- İÇ SEKMELER -->
+        <ul class="nav nav-pills d-flex mb-4 border rounded overflow-hidden" style="padding: 0; list-style: none;">
+            <li style="flex:1;">
+                <button class="sub-tab-btn active w-100 border-0 text-center py-2" id="subtab-personel-genel-btn" onclick="window.switchPersonelSubTab('genel')">📊 Genel Görünüm</button>
+            </li>
+            <li style="flex:1;">
+                <button class="sub-tab-btn w-100 border-0 text-center py-2" id="subtab-personel-kars-btn" onclick="window.switchPersonelSubTab('karsilastirma')">⚖️ Kurum Karşılaştırma</button>
+            </li>
+        </ul>
+
+        <!-- ========================================== -->
+        <!-- 1. SEKME: GENEL GÖRÜNÜM                    -->
+        <!-- ========================================== -->
+        <div id="personel-tab-genel">
+            <!-- Filtre Paneli -->
+            <div class="row g-3 mb-4 p-3 bg-light rounded border mx-0 align-items-end">
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Dönem</label>
+                    <select id="p-f-donem" class="form-select form-select-sm shadow-sm fw-bold text-primary" onchange="window.donemDegisti()">
+                        <option value="">Yükleniyor...</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Başkanlık</label>
+                    <select id="p-f-baskanlik" class="form-select form-select-sm shadow-sm" onchange="window.baskanlikDegisti()">
+                        <option value="">Tüm Başkanlıklar</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Kurum (Birim Adı)</label>
+                    <select id="p-f-kurum" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
+                        <option value="">Tüm Kurumlar</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Sınıf Tanım</label>
+                    <select id="p-f-sinif" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
+                        <option value="">Tüm Sınıflar</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Unvan Adı</label>
+                    <select id="p-f-unvan" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
+                        <option value="">Tüm Unvanlar</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Branş Adı</label>
+                    <select id="p-f-brans" class="form-select form-select-sm shadow-sm" onchange="window.filtrelePersonelData()">
+                        <option value="">Tüm Branşlar</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- KPI Kartları -->
+            <div class="row g-3 mb-4 row-cols-1 row-cols-md-4">
+                <div class="col">
+                    <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
+                        <div class="text-secondary small fw-bold">TOPLAM STD (STANDART)</div>
+                        <div class="fs-3 fw-bold text-dark" id="p-kpi-std">0</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
+                        <div class="text-secondary small fw-bold">TOPLAM PDC</div>
+                        <div class="fs-3 fw-bold text-primary" id="p-kpi-pdc">0</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
+                        <div class="text-secondary small fw-bold">TOPLAM PDC BOŞ</div>
+                        <div class="fs-3 fw-bold text-warning" id="p-kpi-bos">0</div>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="p-3 border rounded bg-white shadow-sm text-center" style="border-radius:12px;">
+                        <div class="text-secondary small fw-bold">TOPLAM AKTİF ÇALIŞAN</div>
+                        <div class="fs-3 fw-bold text-success" id="p-kpi-aktif">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLO BAŞLIĞI VE EXCEL BUTONU -->
+            <div class="d-flex justify-content-between align-items-center mb-2 mt-4">
+                <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-table text-primary me-2"></i> Detaylı Personel Listesi</h6>
+                <button class="btn btn-sm btn-outline-success px-3 py-2 fw-bold" style="border-radius:10px;" onclick="window.exportTableToExcel('personelAnalizTablo', 'Personel_Kadro_Analizi_' + (document.getElementById('p-f-donem')?.value || ''))">
+                    <i class="bi bi-file-earmark-excel"></i> Excel'e Aktar
+                </button>
+            </div>
+
+            <!-- Veri Tablosu -->
+            <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                <table class="table table-sm table-striped table-hover align-middle table-bordered" style="font-size: 11.5px;" id="personelAnalizTablo">
+                    <thead class="table-dark" style="position: sticky; top: 0; z-index: 2;">
+                        <tr>
+                            <th class="text-center">Dönem</th>
+                            <th>Başkanlık</th> 
+                            <th>İlçe</th>
+                            <th>Kurum (Birim Adı)</th>
+                            <th>Sınıf</th>
+                            <th>Unvan Adı</th>
+                            <th>Branş Adı</th>
+                            <th class="text-center">STD</th>
+                            <th class="text-center">PDC</th>
+                            <th class="text-center">PDC Boş</th>
+                            <th class="text-center">Aktif Çalışan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="personelTableBody">
+                        <tr><td colspan="11" class="text-center text-muted py-4">Veriler yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Grafik Alanı -->
+            <div class="mt-5 border-top pt-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-secondary mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i> Kurum Bazlı Aktif Çalışan Dağılımı</h6>
+                </div>
+                <div style="height: 400px; position: relative;">
+                    <canvas id="personelAnalizChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- 2. SEKME: KURUM KARŞILAŞTIRMA              -->
+        <!-- ========================================== -->
+        <div id="personel-tab-karsilastirma" style="display: none;">
+            <div class="alert alert-light border py-2 mb-4" style="border-radius:10px;">
+                <i class="bi bi-info-circle-fill text-primary"></i> Seçili döneme göre iki farklı kurum branş karşılaştırması.
+            </div>
+
+            <!-- Karşılaştırma Filtreleri -->
+            <div class="row g-3 mb-4 p-3 bg-light rounded border mx-0 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small fw-bold text-secondary">Dönem</label>
+                    <select id="kars-f-donem" class="form-select form-select-sm shadow-sm fw-bold text-primary" onchange="window.karsilastirmaDonemDegisti()"></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary">1. Kurum (Sol)</label>
+                    <select id="kars-f-kurum1" class="form-select form-select-sm shadow-sm"></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary">2. Kurum (Sağ)</label>
+                    <select id="kars-f-kurum2" class="form-select form-select-sm shadow-sm"></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-secondary">Karşılaştırılacak Branş</label>
+                    <select id="kars-f-brans" class="form-select form-select-sm shadow-sm"></select>
+                </div>
+                <div class="col-md-1">
+                    <button class="btn btn-primary w-100" onclick="window.karsilastirKurumlari()"><i class="bi bi-arrow-left-right"></i></button>
+                </div>
+            </div>
+
+            <!-- Karşılaştırma Sonuç Alanı -->
+            <div id="karsilastirmaSonucAlani" style="display: none;">
+                
+                <!-- PDF İNDİR BUTONU -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button class="btn btn-sm btn-danger px-3 py-2 fw-bold" style="border-radius:10px;" onclick="window.karsilastirmaPdfIndir()" id="btnPdfIndir">
+                        <i class="bi bi-file-earmark-pdf"></i> Raporu PDF Olarak İndir
+                    </button>
+                </div>
+                <!-- İki Kurumun Yan Yana Kartları -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <div class="p-4 border rounded bg-white shadow-sm text-center" style="border-top: 4px solid #4f46e5 !important; border-radius: 12px;">
+                            <h6 class="fw-bold text-dark mb-1" id="kars-kurum1-adi">Kurum 1</h6>
+                            <div class="text-muted small mb-3" id="kars-kurum1-rol">Başkanlık</div>
+                            <div class="row g-2">
+                                <div class="col-4"><div class="text-secondary small fw-bold">STD</div><div class="fs-5 fw-bold" id="kars-k1-std">0</div></div>
+                                <div class="col-4"><div class="text-secondary small fw-bold">PDC</div><div class="fs-5 fw-bold text-primary" id="kars-k1-pdc">0</div></div>
+                                <div class="col-4"><div class="text-secondary small fw-bold">AKTİF</div><div class="fs-5 fw-bold text-success" id="kars-k1-aktif">0</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="p-4 border rounded bg-white shadow-sm text-center" style="border-top: 4px solid #f59e0b !important; border-radius: 12px;">
+                            <h6 class="fw-bold text-dark mb-1" id="kars-kurum2-adi">Kurum 2</h6>
+                            <div class="text-muted small mb-3" id="kars-kurum2-rol">Başkanlık</div>
+                            <div class="row g-2">
+                                <div class="col-4"><div class="text-secondary small fw-bold">STD</div><div class="fs-5 fw-bold" id="kars-k2-std">0</div></div>
+                                <div class="col-4"><div class="text-secondary small fw-bold">PDC</div><div class="fs-5 fw-bold text-primary" id="kars-k2-pdc">0</div></div>
+                                <div class="col-4"><div class="text-secondary small fw-bold">AKTİF</div><div class="fs-5 fw-bold text-success" id="kars-k2-aktif">0</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Karşılaştırma Grafiği -->
+                <div class="p-4 border rounded bg-white shadow-sm" style="border-radius: 12px;">
+                    <h6 class="fw-bold text-secondary mb-3 text-center"><i class="bi bi-bar-chart-steps"></i> Branş Bazlı Kapasite Karşılaştırma Grafiği</h6>
+                    <div style="height: 300px; position: relative;">
+                        <canvas id="karsilastirmaChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</section>
             <section id="e-tablo" class="page">
                 <div class="kds-card" style="border-top-color: #10b981;">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom pb-3 mb-3">
@@ -1754,47 +1766,177 @@
         }
     };
     let personelHamVeri = [];
+    let personelDonemler = [];
+    let personelDonemCache = {};
+    let karsilastirmaHamVeri = [];
 
-        window.initPersonelAnalizDashboard = async function() {
-        showLoading('personelTableBody', 'Personel verileri veritabanından çekiliyor...');
+    const PERSONEL_AY_LISTESI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+    const PERSONEL_AY_SIRASI = {
+        "OCAK": 1, "ŞUBAT": 2, "SUBAT": 2, "MART": 3, "NİSAN": 4, "NISAN": 4,
+        "MAYIS": 5, "HAZİRAN": 6, "HAZIRAN": 6, "TEMMUZ": 7, "AĞUSTOS": 8, "AGUSTOS": 8,
+        "EYLÜL": 9, "EYLUL": 9, "EKİM": 10, "EKIM": 10, "KASIM": 11, "ARALIK": 12
+    };
+
+    function getPersonelAyIndex(ayAdi) {
+        if (!ayAdi) return 0;
+        const temiz = ayAdi.toString().trim().toLocaleUpperCase('tr-TR');
+        return PERSONEL_AY_SIRASI[temiz] || 0;
+    }
+
+    // Tablodaki mevcut dönemleri hızlıca getir (View varsa tek sorguda, yoksa 12 ayı paralel kontrol ederek)
+    window.fetchPersonelDonemListesi = async function() {
+        let bulunanlar = [];
         try {
-            let allData = [];
-            let from = 0;
-            const step = 1000; // Her seferinde 1000 veri çek
-            let hasMore = true;
+            const { data, error } = await _supabase
+                .from('kurum_personel_donemler')
+                .select('"Dönem"');
 
-            // Sayfalama (Pagination) döngüsü ile TÜM veriyi eksiksiz çekiyoruz
-            while (hasMore) {
-                const { data, error } = await _supabase
-                    .from('kurum_personel')
-                    .select('*')
-                    .range(from, from + step - 1); 
+            if (!error && data && data.length > 0) {
+                bulunanlar = data.map(r => r["Dönem"]).filter(Boolean);
+            }
+        } catch (e) {
+            console.warn("Dönem view sorgusu atlandı, alternatif tarama kullanılıyor.");
+        }
 
-                if (error) throw error;
-
-                if (data && data.length > 0) {
-                    allData = allData.concat(data);
-                    from += step;
-                    if (data.length < step) hasMore = false; // Son sayfaya geldiysek dur
-                } else {
-                    hasMore = false;
+        if (bulunanlar.length === 0) {
+            const kontroller = await Promise.all(
+                PERSONEL_AY_LISTESI.map(ay =>
+                    _supabase.from('kurum_personel').select('"Dönem"').eq('Dönem', ay).limit(1)
+                )
+            );
+            kontroller.forEach((res, idx) => {
+                if (res.data && res.data.length > 0) {
+                    bulunanlar.push(PERSONEL_AY_LISTESI[idx]);
                 }
+            });
+        }
+
+        // Kronolojik olarak en güncelden en eskiye sırala (Aralık -> Kasım -> Ekim ...)
+        const tekil = [...new Set(bulunanlar)].sort((a, b) => {
+            const idxA = getPersonelAyIndex(a);
+            const idxB = getPersonelAyIndex(b);
+            if (idxA !== idxB) return idxB - idxA;
+            return b.localeCompare(a, 'tr');
+        });
+
+        return tekil;
+    };
+
+    // Sadece seçili dönemin verilerini sayfalama ile çek ve önbelleğe al
+    window.fetchPersonelByDonem = async function(donem) {
+        if (!donem) return [];
+        if (personelDonemCache[donem]) {
+            return personelDonemCache[donem];
+        }
+
+        let allData = [];
+        let from = 0;
+        const step = 1000;
+        let hasMore = true;
+
+        while (hasMore) {
+            const { data, error } = await _supabase
+                .from('kurum_personel')
+                .select('*')
+                .eq('Dönem', donem)
+                .range(from, from + step - 1);
+
+            if (error) throw error;
+
+            if (data && data.length > 0) {
+                allData = allData.concat(data);
+                from += step;
+                if (data.length < step) hasMore = false;
+            } else {
+                hasMore = false;
+            }
+        }
+
+        personelDonemCache[donem] = allData;
+        return allData;
+    };
+
+    window.initPersonelAnalizDashboard = async function() {
+        const tbody = document.getElementById('personelTableBody');
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">Dönemler ve personel verileri yükleniyor...</td></tr>';
+        }
+        try {
+            personelDonemCache = {};
+            personelDonemler = await window.fetchPersonelDonemListesi();
+
+            const donemSelect = document.getElementById('p-f-donem');
+            if (donemSelect) {
+                if (personelDonemler.length === 0) {
+                    donemSelect.innerHTML = '<option value="">Dönem Bulunamadı</option>';
+                    personelHamVeri = [];
+                    window.filtrelePersonelData();
+                    return;
+                }
+                donemSelect.innerHTML = personelDonemler.map(d => `<option value="${d}">${d}</option>`).join('');
+                // Otomatik olarak en güncel dönemi (ilk sıradaki) seç
+                donemSelect.value = personelDonemler[0];
             }
 
-            personelHamVeri = allData;
-
-            window.populatePersonelFilters();
-            window.filtrelePersonelData();
+            await window.donemDegisti(true);
 
         } catch (err) {
             console.error("Personel verileri yüklenemedi:", err);
-            document.getElementById('personelTableBody').innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Veriler yüklenirken bir hata oluştu.</td></tr>';
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-4">Veriler yüklenirken bir hata oluştu.</td></tr>';
+            }
         }
     };
 
-               // Başkanlık değiştiğinde diğer filtreleri sıfırlayıp yeniden dolduran fonksiyon
+    // Dönem değiştiğinde sadece o dönemin verisini çek ve mevcut filtreleri koruyarak yenile
+    window.donemDegisti = async function(isInitial = false) {
+        const seciliDonem = document.getElementById('p-f-donem')?.value || '';
+        const tbody = document.getElementById('personelTableBody');
+
+        if (!seciliDonem) return;
+
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-4"><b>${seciliDonem}</b> dönemi verileri yükleniyor...</td></tr>`;
+        }
+
+        try {
+            // Kullanıcının mevcut seçimlerini sakla (dönem değişince aynı kurum/branşı görmeye devam edebilsin)
+            const prevBaskanlik = isInitial ? '' : (document.getElementById('p-f-baskanlik')?.value || '');
+            const prevKurum = isInitial ? '' : (document.getElementById('p-f-kurum')?.value || '');
+            const prevSinif = isInitial ? '' : (document.getElementById('p-f-sinif')?.value || '');
+            const prevUnvan = isInitial ? '' : (document.getElementById('p-f-unvan')?.value || '');
+            const prevBrans = isInitial ? '' : (document.getElementById('p-f-brans')?.value || '');
+
+            personelHamVeri = await window.fetchPersonelByDonem(seciliDonem);
+
+            window.populatePersonelFilters();
+
+            // Eğer önceki seçimler yeni dönemde de varsa geri yükle
+            const restoreIfValid = (id, val) => {
+                const el = document.getElementById(id);
+                if (el && val && Array.from(el.options).some(o => o.value === val)) {
+                    el.value = val;
+                }
+            };
+
+            restoreIfValid('p-f-baskanlik', prevBaskanlik);
+            if (prevBaskanlik) window.populatePersonelFilters(); // Başkanlığa göre alt listeleri güncelle
+            restoreIfValid('p-f-kurum', prevKurum);
+            restoreIfValid('p-f-sinif', prevSinif);
+            restoreIfValid('p-f-unvan', prevUnvan);
+            restoreIfValid('p-f-brans', prevBrans);
+
+            window.filtrelePersonelData();
+        } catch (err) {
+            console.error("Dönem verisi yüklenemedi:", err);
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-4">Dönem verileri alınırken bir hata oluştu.</td></tr>';
+            }
+        }
+    };
+
+    // Başkanlık değiştiğinde diğer filtreleri sıfırlayıp yeniden dolduran fonksiyon
     window.baskanlikDegisti = function() {
-        // Sadece diğer filtrelerin seçimini sıfırla
         const kurumEl = document.getElementById('p-f-kurum');
         const sinifEl = document.getElementById('p-f-sinif');
         const unvanEl = document.getElementById('p-f-unvan');
@@ -1805,14 +1947,11 @@
         if(unvanEl) unvanEl.value = '';
         if(bransEl) bransEl.value = '';
 
-        // Açılır listeleri yeni başkanlığa göre doldur
         window.populatePersonelFilters();
-        
-        // Tabloyu ve grafiği güncelle
         window.filtrelePersonelData();
     };
 
-    // Filtre listelerini dolduran fonksiyon (Seçim kaybını önleyecek şekilde güncellendi)
+    // Filtre listelerini dolduran fonksiyon
     window.populatePersonelFilters = function() {
         const data = personelHamVeri;
         if (!data.length) return;
@@ -1822,27 +1961,18 @@
         const baskanlikSelect = document.getElementById('p-f-baskanlik');
         
         if (baskanlikSelect) {
-            // SEÇİMİN KAYBOLMASINI ENGELLEMEK İÇİN MEVCUT SEÇİLİ DEĞERİ HAFIZAYA AL
             const seciliDeger = baskanlikSelect.value; 
             const defText = baskanlikSelect.options.length > 0 ? baskanlikSelect.options[0].text : 'Tüm Başkanlıklar';
-            
-            // Listeyi yeniden yaz
             baskanlikSelect.innerHTML = `<option value="">${defText}</option>` + baskanliklar.map(item => `<option value="${item}">${item}</option>`).join('');
-            
-            // HAFIZADAKİ SEÇİLİ DEĞERİ GERİ YÜKLE
             baskanlikSelect.value = seciliDeger; 
         }
 
-        // 2. Seçili Başkanlığı kontrol et
         const seciliBaskanlik = baskanlikSelect ? baskanlikSelect.value : '';
-
-        // Eğer bir başkanlık seçildiyse, sadece o başkanlığın verilerini kullan
         let bazVeri = data;
         if (seciliBaskanlik) {
             bazVeri = data.filter(d => d["Başkanlık"] === seciliBaskanlik);
         }
 
-        // 3. Diğer listeleri (Kurum, Sınıf, Unvan, Branş) bazVeri'ye göre doldur
         const kurumlar = [...new Set(bazVeri.map(d => d["Birim Adı"]).filter(Boolean))].sort();
         const siniflar = [...new Set(bazVeri.map(d => d["Sınıf Tanım"]).filter(Boolean))].sort();
         const unvanlar = [...new Set(bazVeri.map(d => d["Unvan Adı"]).filter(Boolean))].sort();
@@ -1861,10 +1991,9 @@
         fillSelect('p-f-unvan', unvanlar);
         fillSelect('p-f-brans', branslar);
     };
-                       window.filtrelePersonelData = function() {
-        // Yeni filtre elemanını oku
+
+    window.filtrelePersonelData = function() {
         const selBaskanlik = document.getElementById('p-f-baskanlik')?.value || '';
-        
         const selKurum = document.getElementById('p-f-kurum')?.value || '';
         const selSinif = document.getElementById('p-f-sinif')?.value || '';
         const selUnvan = document.getElementById('p-f-unvan')?.value || '';
@@ -1876,9 +2005,7 @@
         };
 
         const filtered = personelHamVeri.filter(d => {
-            // Başkanlık filtresini ekle
             if (selBaskanlik && normalize(d["Başkanlık"]) !== normalize(selBaskanlik)) return false;
-            
             if (selKurum && normalize(d["Birim Adı"]) !== normalize(selKurum)) return false;
             if (selSinif && normalize(d["Sınıf Tanım"]) !== normalize(selSinif)) return false;
             if (selUnvan && normalize(d["Unvan Adı"]) !== normalize(selUnvan)) return false;
@@ -1900,15 +2027,15 @@
         document.getElementById('p-kpi-bos').innerText = toplamBos.toLocaleString('tr-TR');
         document.getElementById('p-kpi-aktif').innerText = toplamAktif.toLocaleString('tr-TR');
 
-        // Tablo Doldurma (Yeni sütun eklendi)
+        // Tablo Doldurma (Dönem sütunu eklendi - 11 sütun)
         const tbody = document.getElementById('personelTableBody');
         if (tbody) {
             if (filtered.length === 0) {
-                // Sütun sayısı 10'a çıktığı için colspan=10 yapıldı
-                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-muted py-4">Seçilen filtrelere uygun personel kaydı bulunamadı.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">Seçilen filtrelere uygun personel kaydı bulunamadı.</td></tr>';
             } else {
                 tbody.innerHTML = filtered.map(d => `
                     <tr>
+                        <td class="text-center"><span class="badge bg-info-subtle text-dark border">${d["Dönem"] || '-'}</span></td>
                         <td><span class="badge bg-dark">${d["Başkanlık"] || '-'}</span></td>
                         <td><small>${d["İlçe Adı"] || '-'}</small></td>
                         <td><b>${d["Birim Adı"] || '-'}</b></td>
@@ -1924,11 +2051,7 @@
             }
         }
 
-        // =========================================================
-        // GRAFİK ÇİZİM ALGORİTMASI (BAŞKANLIK FİLTRESİNE DUYARLI)
-        // =========================================================
-        
-        // 1. Seçilen Başkanlığa ait kurumları filtrele (KHB-1 seçildiyse sadece KHB-1 kurumları grafiğe gelsin)
+        // GRAFİK ÇİZİM ALGORİTMASI
         let bazKurumlar = personelHamVeri;
         if (selBaskanlik) {
             bazKurumlar = bazKurumlar.filter(d => normalize(d["Başkanlık"]) === normalize(selBaskanlik));
@@ -1946,12 +2069,10 @@
             }
         });
 
-        // 2. Büyükten küçüğe sırala
         const sortedData = Object.entries(grafikDataMap)
             .map(([kurum, aktif]) => ({ kurum, aktif }))
             .sort((a, b) => b.aktif - a.aktif); 
 
-        // 3. İsimleri kısalt
         const chartLabels = sortedData.map(d => {
             let temiz = d.kurum.replace(/T\.C\. SAĞLIK BAKANLIĞI/gi, '')
                 .replace(/İSTANBUL/gi, '')
@@ -1969,7 +2090,6 @@
         const chartValues = sortedData.map(d => d.aktif);
         const fullNames = sortedData.map(d => d.kurum);
 
-        // 4. Grafiği Çiz
         const ctx = document.getElementById('personelAnalizChart')?.getContext('2d');
         if (ctx) {
             if (window.personelAnalizChartObj) window.personelAnalizChartObj.destroy();
@@ -2047,8 +2167,9 @@
             });
         }
     };
-        // --- YENİ: SEKME GEÇİŞ FONKSİYONU ---
-    window.switchPersonelSubTab = function(tabName) {
+
+    // --- SEKME GEÇİŞ FONKSİYONU ---
+    window.switchPersonelSubTab = async function(tabName) {
         document.getElementById('personel-tab-genel').style.display = 'none';
         document.getElementById('personel-tab-karsilastirma').style.display = 'none';
         
@@ -2061,49 +2182,78 @@
         } else {
             document.getElementById('personel-tab-karsilastirma').style.display = 'block';
             document.getElementById('subtab-personel-kars-btn').classList.add('active');
-            // Sekmeye geçildiğinde filtreleri doldur
-            window.karsilastirmaFiltreleriniDoldur();
+
+            const karsDonemSelect = document.getElementById('kars-f-donem');
+            if (karsDonemSelect && personelDonemler.length > 0) {
+                if (karsDonemSelect.options.length === 0) {
+                    karsDonemSelect.innerHTML = personelDonemler.map(d => `<option value="${d}">${d}</option>`).join('');
+                    const aktifGenelDonem = document.getElementById('p-f-donem')?.value;
+                    karsDonemSelect.value = aktifGenelDonem || personelDonemler[0];
+                }
+                await window.karsilastirmaDonemDegisti();
+            }
         }
     };
 
-    // --- YENİ: KARŞILAŞTIRMA SEKMESİ İÇİN FİLTRELERİ DOLDURMA ---
-    window.karsilastirmaFiltreleriniDoldur = function() {
-        const data = personelHamVeri;
-        if (!data || data.length === 0) return;
+    // --- KARŞILAŞTIRMA SEKMESİ DÖNEM DEĞİŞİMİ ---
+    window.karsilastirmaDonemDegisti = async function() {
+        const seciliDonem = document.getElementById('kars-f-donem')?.value || personelDonemler[0] || '';
+        if (!seciliDonem) return;
 
-        const kurumlar = [...new Set(data.map(d => d["Birim Adı"]).filter(Boolean))].sort();
-        const branslar = [...new Set(data.map(d => d["Branş Adı"]).filter(Boolean))].sort();
+        karsilastirmaHamVeri = await window.fetchPersonelByDonem(seciliDonem);
+        window.karsilastirmaFiltreleriniDoldur(karsilastirmaHamVeri);
+
+        const sonucAlani = document.getElementById('karsilastirmaSonucAlani');
+        if (sonucAlani && sonucAlani.style.display === 'block') {
+            const k1 = document.getElementById('kars-f-kurum1').value;
+            const k2 = document.getElementById('kars-f-kurum2').value;
+            const brans = document.getElementById('kars-f-brans').value;
+            if (k1 && k2 && brans && k1 !== k2) {
+                window.karsilastirKurumlari();
+            }
+        }
+    };
+
+    // --- KARŞILAŞTIRMA SEKMESİ İÇİN FİLTRELERİ DOLDURMA ---
+    window.karsilastirmaFiltreleriniDoldur = function(data) {
+        const kaynakVeri = data || karsilastirmaHamVeri;
+        if (!kaynakVeri || kaynakVeri.length === 0) return;
+
+        const kurumlar = [...new Set(kaynakVeri.map(d => d["Birim Adı"]).filter(Boolean))].sort();
+        const branslar = [...new Set(kaynakVeri.map(d => d["Branş Adı"]).filter(Boolean))].sort();
 
         const kurum1Select = document.getElementById('kars-f-kurum1');
         const kurum2Select = document.getElementById('kars-f-kurum2');
         const bransSelect = document.getElementById('kars-f-brans');
 
-        // Eğer listeler zaten doluysa tekrar doldurma
-        if (kurum1Select.options.length > 1) return;
+        const prevK1 = kurum1Select.value;
+        const prevK2 = kurum2Select.value;
+        const prevBrans = bransSelect.value;
 
         const kurumOptions = kurumlar.map(k => `<option value="${k}">${k}</option>`).join('');
         kurum1Select.innerHTML = `<option value="">1. Kurumu Seçin</option>` + kurumOptions;
         kurum2Select.innerHTML = `<option value="">2. Kurumu Seçin</option>` + kurumOptions;
         bransSelect.innerHTML = `<option value="">Branş Seçin</option>` + branslar.map(b => `<option value="${b}">${b}</option>`).join('');
         
-        // Varsayılan olarak ilk iki kurumu ve ilk branşı seçelim (İstersen kaldırabilirsin)
-        if (kurumlar.length > 1) {
-            kurum1Select.value = kurumlar[0];
-            kurum2Select.value = kurumlar[1];
-        }
-        if (branslar.length > 0) {
-            bransSelect.value = branslar[0];
-        }
+        if (prevK1 && kurumlar.includes(prevK1)) kurum1Select.value = prevK1;
+        else if (kurumlar.length > 0) kurum1Select.value = kurumlar[0];
+
+        if (prevK2 && kurumlar.includes(prevK2)) kurum2Select.value = prevK2;
+        else if (kurumlar.length > 1) kurum2Select.value = kurumlar[1];
+
+        if (prevBrans && branslar.includes(prevBrans)) bransSelect.value = prevBrans;
+        else if (branslar.length > 0) bransSelect.value = branslar[0];
     };
 
-    // --- YENİ: İKİ KURUMU KARŞILAŞTIRMA MOTORU ---
+    // --- İKİ KURUMU KARŞILAŞTIRMA MOTORU ---
     window.karsilastirKurumlari = function() {
+        const seciliDonem = document.getElementById('kars-f-donem')?.value || '';
         const k1 = document.getElementById('kars-f-kurum1').value;
         const k2 = document.getElementById('kars-f-kurum2').value;
         const brans = document.getElementById('kars-f-brans').value;
 
-        if (!k1 || !k2 || !brans) {
-            alert("Lütfen iki kurum ve bir branş seçtiğinizden emin olun.");
+        if (!seciliDonem || !k1 || !k2 || !brans) {
+            alert("Lütfen dönem, iki kurum ve bir branş seçtiğinizden emin olun.");
             return;
         }
         if (k1 === k2) {
@@ -2111,11 +2261,9 @@
             return;
         }
 
-        // Veriyi ilgili kurum ve branşa göre filtrele
-        const fData1 = personelHamVeri.filter(d => d["Birim Adı"] === k1 && d["Branş Adı"] === brans);
-        const fData2 = personelHamVeri.filter(d => d["Birim Adı"] === k2 && d["Branş Adı"] === brans);
+        const fData1 = karsilastirmaHamVeri.filter(d => d["Birim Adı"] === k1 && d["Branş Adı"] === brans);
+        const fData2 = karsilastirmaHamVeri.filter(d => d["Birim Adı"] === k2 && d["Branş Adı"] === brans);
 
-        // Toplamları hesapla
         const hesapla = (arr) => {
             let std = 0, pdc = 0, aktif = 0;
             arr.forEach(d => {
@@ -2129,26 +2277,23 @@
         const t1 = hesapla(fData1);
         const t2 = hesapla(fData2);
 
-        // Seçili kurumların başkanlık bilgisini bul (kartlarda göstermek için)
         const rol1 = fData1.length > 0 ? fData1[0]["Başkanlık"] : '-';
         const rol2 = fData2.length > 0 ? fData2[0]["Başkanlık"] : '-';
 
-        // Arayüzü Güncelle
         document.getElementById('kars-kurum1-adi').innerText = k1;
-        document.getElementById('kars-kurum1-rol').innerText = "Başkanlık: " + rol1;
+        document.getElementById('kars-kurum1-rol').innerText = `Başkanlık: ${rol1} | Dönem: ${seciliDonem}`;
         document.getElementById('kars-k1-std').innerText = t1.std;
         document.getElementById('kars-k1-pdc').innerText = t1.pdc;
         document.getElementById('kars-k1-aktif').innerText = t1.aktif;
 
         document.getElementById('kars-kurum2-adi').innerText = k2;
-        document.getElementById('kars-kurum2-rol').innerText = "Başkanlık: " + rol2;
+        document.getElementById('kars-kurum2-rol').innerText = `Başkanlık: ${rol2} | Dönem: ${seciliDonem}`;
         document.getElementById('kars-k2-std').innerText = t2.std;
         document.getElementById('kars-k2-pdc').innerText = t2.pdc;
         document.getElementById('kars-k2-aktif').innerText = t2.aktif;
 
         document.getElementById('karsilastirmaSonucAlani').style.display = 'block';
 
-        // Grafiği Çiz
         const ctx = document.getElementById('karsilastirmaChart')?.getContext('2d');
         if (ctx) {
             if (window.karsilastirmaChartObj) window.karsilastirmaChartObj.destroy();
@@ -2186,7 +2331,7 @@
                         tooltip: {
                             callbacks: {
                                 title: function(context) {
-                                    return `Metrik: ${context[0].label}`;
+                                    return `${seciliDonem} - ${context[0].label}`;
                                 }
                             }
                         }
@@ -2195,7 +2340,6 @@
                         y: { beginAtZero: true }
                     }
                 },
-                // Çubukların üzerine değerleri yaz
                 plugins: [{
                     id: 'karsValueLabels',
                     afterDatasetsDraw(chart) {
@@ -2220,24 +2364,23 @@
             });
         }
     };
-               // --- KUSURSUZ PDF İNDİRME FONKSİYONU (Grafiği Resme Çevirip PDF'e Basar) ---
+
+    // --- PDF İNDİRME FONKSİYONU ---
     window.karsilastirmaPdfIndir = function() {
         const element = document.getElementById('karsilastirmaSonucAlani');
         const btn = document.getElementById('btnPdfIndir');
+        const seciliDonem = document.getElementById('kars-f-donem')?.value || 'Rapor';
         
         if (!element || element.style.display === 'none') {
             alert("Lütfen önce kurumları karşılaştırın.");
             return;
         }
 
-        // 1. Butonu geçici olarak gizle
         btn.style.display = 'none';
 
-        // 2. Grafiği (Canvas) resme çevir
         const canvas = document.getElementById('karsilastirmaChart');
         let img = null;
         if (canvas) {
-            // Grafiğin o anki halini yüksek kaliteli bir resme dönüştür
             img = document.createElement('img');
             img.src = canvas.toDataURL('image/png', 1.0);
             img.style.width = '100%';
@@ -2245,35 +2388,29 @@
             img.style.objectFit = 'contain';
             img.style.backgroundColor = '#ffffff';
             
-            // Canvas'ı gizle, yerine resmi koy
             canvas.style.display = 'none'; 
             canvas.parentNode.appendChild(img); 
         }
 
-        // 3. İkonları geçici olarak gizle (PDF'te "İ=" gibi bozuk çıkmasın diye)
         const icons = element.querySelectorAll('i');
         icons.forEach(icon => icon.style.display = 'none');
 
-        // PDF Ayarları (Yatay A4)
         const opt = {
             margin:       [10, 10, 10, 10],
-            filename:     'Kurum_Karsilastirma_Raporu.pdf',
+            filename:     `Kurum_Karsilastirma_${seciliDonem}.pdf`,
             image:        { type: 'jpeg', quality: 0.98 },
             html2canvas:  { scale: 2, useCORS: true, scrollY: 0 }, 
             jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
         };
 
-        // PDF'i oluştur ve indir
         html2pdf().set(opt).from(element).save().then(() => {
-            // İşlem başarılıysa her şeyi eski haline getir
             btn.style.display = 'inline-block';
             icons.forEach(icon => icon.style.display = 'inline-block');
             if (img) {
-                img.remove(); // Eklediğimiz resmi sil
-                canvas.style.display = 'block'; // Canvas'ı geri getir
+                img.remove();
+                canvas.style.display = 'block';
             }
         }).catch(err => {
-            // Hata olursa da ekranı eski haline getir
             console.error("PDF oluşturma hatası:", err);
             alert("PDF oluşturulurken bir hata oluştu.");
             btn.style.display = 'inline-block';
