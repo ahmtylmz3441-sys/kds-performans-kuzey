@@ -4193,51 +4193,65 @@ window.updateAylikKarsilastirmaChart = function() {
 
     function parseCSV(text) {
         if (!text) return [];
-        
-        const lines = text.split(/\r?\n/);
-        if (lines.length === 0) return [];
-        
-        const firstLine = lines[0];
+
+        let firstLine = '';
+        let inQ = false;
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if (c === '"') inQ = !inQ;
+            else if ((c === '\n' || c === '\r') && !inQ) break;
+            firstLine += c;
+        }
+
         const commaCount = (firstLine.match(/,/g) || []).length;
         const semiCount = (firstLine.match(/;/g) || []).length;
         const tabCount = (firstLine.match(/\t/g) || []).length;
-        
+
         let delimiter = ',';
         if (semiCount > commaCount) delimiter = ';';
         if (tabCount > semiCount && tabCount > commaCount) delimiter = '\t';
-        
-        let r = [];
-        lines.forEach(line => {
-            if (!line.trim()) return;
-            
-            let row = [];
-            let inQuotes = false;
-            let currentCell = '';
-            
-            for (let i = 0; i < line.length; i++) {
-                let c = line[i];
-                let next = line[i+1];
-                
-                if (c === '"') {
-                    if (inQuotes && next === '"') { 
-                        currentCell += '"'; 
-                        i++; 
-                    } else { 
-                        inQuotes = !inQuotes; 
-                    }
-                } else if (c === delimiter && !inQuotes) {
-                    row.push(currentCell.replace(/^"(.*)"$/, '$1').trim());
-                    currentCell = '';
-                } else {
-                    currentCell += c;
-                }
-            }
-            row.push(currentCell.replace(/^"(.*)"$/, '$1').trim());
-            r.push(row);
-        });
-        return r;
-    }
 
+        const rows = [];
+        let row = [];
+        let currentCell = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+            const c = text[i];
+            const next = text[i + 1];
+
+            if (c === '"') {
+                if (inQuotes && next === '"') {
+                    currentCell += '"';
+                    i++;
+                } else {
+                    inQuotes = !inQuotes;
+                }
+            } else if (c === delimiter && !inQuotes) {
+                row.push(currentCell.trim());
+                currentCell = '';
+            } else if ((c === '\r' || c === '\n') && !inQuotes) {
+                if (c === '\r' && next === '\n') i++;
+                row.push(currentCell.trim());
+                if (row.some(cell => cell !== '')) {
+                    rows.push(row);
+                }
+                row = [];
+                currentCell = '';
+            } else {
+                currentCell += c;
+            }
+        }
+
+        if (currentCell !== '' || row.length > 0) {
+            row.push(currentCell.trim());
+            if (row.some(cell => cell !== '')) {
+                rows.push(row);
+            }
+        }
+
+        return rows;
+    }
     // ---------- MHRS TABLO PARS VE VERİ TRANSFER SİSTEMİ ----------
     function mapRowToObj(headers, row) {
         const obj = {};
@@ -8566,10 +8580,23 @@ if (currentMhrsSubTab === 'H') {
                 return isNaN(num) ? 0 : num;
             };
 
-            const formatNumStr = (val) => {
+const formatNumStr = (val) => {
                 if (!val || val === '-') return '-';
-                const num = parseNum(val);
-                return num === 0 ? (val === '0' ? '0' : '-') : Math.round(num).toLocaleString('tr-TR');
+                const s = val.toString().trim();
+                if (s.includes('/')) {
+                    return s.split('/').map(part => {
+                        const n = parseNum(part);
+                        return n === 0 && part.trim() !== '0' ? part.trim() : Math.round(n).toLocaleString('tr-TR');
+                    }).join(' / ');
+                }
+                const num = parseNum(s);
+                return num === 0 ? (s === '0' ? '0' : '-') : Math.round(num).toLocaleString('tr-TR');
+            };
+
+            const hasVar = (row, col) => {
+                const v = getCol(row, col);
+                if (!v || v === '-') return false;
+                return v.toUpperCase().replace(/İ/g, 'I').includes('VAR');
             };
 
             const gecersizKelimeler = ['HASTANE ADI', 'KURUM ADI', 'TOPLAM', 'SIRA NO', 'GENEL', 'TESİS ADI', 'TEDAVİ OLAN'];
@@ -8596,27 +8623,27 @@ if (currentMhrsSubTab === 'H') {
                     lng = 29.0292;
                 }
 
-                // 1. Yatak (BR / BS)
-                const yatakTescil = getCol(row, 'BR');
-                const yatakFiili = getCol(row, 'BS');
+                // 1. Yatak (DE / DF)
+                const yatakTescil = getCol(row, 'DE');
+                const yatakFiili = getCol(row, 'DF');
                 let yatakGosterim = '-';
                 if (yatakTescil !== '-' && yatakFiili !== '-') yatakGosterim = `${formatNumStr(yatakTescil)} / ${formatNumStr(yatakFiili)}`;
                 else if (yatakFiili !== '-') yatakGosterim = formatNumStr(yatakFiili);
 
-                // 2. Poliklinik Oda (CW)
-                const poliOda = getCol(row, 'CW');
+                // 2. Poliklinik Oda (FO)
+                const poliOda = getCol(row, 'FO');
                 const poliOdaNum = parseNum(poliOda);
 
-                // 3. Ameliyathane Masa (DJ)
-                const ameliyatMasa = getCol(row, 'DJ');
+                // 3. Ameliyathane Masa (GB)
+                const ameliyatMasa = getCol(row, 'GB');
                 const ameliyatMasaNum = parseNum(ameliyatMasa);
 
-                // 4. Nitelikli Cerrahi A+B+C (DK+DL+DM) ve Oranı
-                const aGrp = parseNum(getCol(row, 'DK'));
-                const bGrp = parseNum(getCol(row, 'DL'));
-                const cGrp = parseNum(getCol(row, 'DM'));
+                // 4. Nitelikli Cerrahi A+B+C (GC+GD+GE) ve Oranı (GK)
+                const aGrp = parseNum(getCol(row, 'GC'));
+                const bGrp = parseNum(getCol(row, 'GD'));
+                const cGrp = parseNum(getCol(row, 'GE'));
                 const abcToplam = aGrp + bGrp + cGrp;
-                const toplamAmeliyatNum = parseNum(getCol(row, 'DS'));
+                const toplamAmeliyatNum = parseNum(getCol(row, 'GK'));
                 let nitelikliGosterim = '-';
                 if (abcToplam > 0 && toplamAmeliyatNum > 0) {
                     const oran = ((abcToplam / toplamAmeliyatNum) * 100).toFixed(0);
@@ -8625,71 +8652,71 @@ if (currentMhrsSubTab === 'H') {
                     nitelikliGosterim = abcToplam.toLocaleString('tr-TR');
                 }
 
-                // 5. Yoğun Bakım (BW / BX)
-                const ybTescil = getCol(row, 'BW');
-                const ybFiili = getCol(row, 'BX');
+                // 5. Yoğun Bakım (DK / DL)
+                const ybTescil = getCol(row, 'DK');
+                const ybFiili = getCol(row, 'DL');
                 let ybGosterim = '-';
                 if (ybTescil !== '-' && ybFiili !== '-') ybGosterim = `${formatNumStr(ybTescil)} / ${formatNumStr(ybFiili)}`;
                 else if (ybFiili !== '-') ybGosterim = formatNumStr(ybFiili);
 
-                // 6. 3. Seviye Erişkin YBÜ (CC Yatak / CD Doluluk %)
-                const yb3Yatak = getCol(row, 'CC');
-                const yb3Doluluk = getCol(row, 'CD');
+                // 6. 3. Seviye Erişkin YBÜ (DU Yatak / DV Doluluk %)
+                const yb3Yatak = getCol(row, 'DU');
+                const yb3Doluluk = getCol(row, 'DV');
                 let yb3Gosterim = '-';
                 if (yb3Yatak !== '-' && yb3Doluluk !== '-') {
-                    const dolulukVal = parseNum(yb3Doluluk) <= 1 ? (parseNum(yb3Doluluk)*100).toFixed(0) : parseNum(yb3Doluluk).toFixed(0);
+                    const dolulukVal = parseNum(yb3Doluluk) <= 1 ? (parseNum(yb3Doluluk) * 100).toFixed(0) : parseNum(yb3Doluluk).toFixed(0);
                     yb3Gosterim = `${formatNumStr(yb3Yatak)} (%${dolulukVal})`;
                 } else if (yb3Yatak !== '-') {
                     yb3Gosterim = `${formatNumStr(yb3Yatak)} Yatak`;
                 }
 
-                // 7. Günlük Ortalama Ameliyat (Toplam Ameliyat DS / 22 İş Günü)
+                // 7. Günlük Ortalama Ameliyat (GK / 22 İş Günü)
                 let gunlukAmeliyatGosterim = '-';
                 if (toplamAmeliyatNum > 0) {
                     const gunlukAmeliyat = Math.round(toplamAmeliyatNum / 22);
                     gunlukAmeliyatGosterim = `${gunlukAmeliyat.toLocaleString('tr-TR')} / Gün`;
                 }
 
-                // 8. Masa Başına Düşen Ameliyat (DS / DJ)
+                // 8. Masa Başına Düşen Ameliyat (GK / GB)
                 let masaBasinaGosterim = '-';
                 if (toplamAmeliyatNum > 0 && ameliyatMasaNum > 0) {
                     const masaBasina = Math.round(toplamAmeliyatNum / ameliyatMasaNum);
                     masaBasinaGosterim = `${masaBasina.toLocaleString('tr-TR')} Ameliyat`;
                 }
 
-                // 9. Palyatif (CQ / CR)
-                const palyatifTescil = getCol(row, 'CQ');
-                const palyatifFiili = getCol(row, 'CR');
+                // 9. Palyatif (FA / FB)
+                const palyatifTescil = getCol(row, 'FA');
+                const palyatifFiili = getCol(row, 'FB');
                 let palyatifGosterim = '-';
                 if (palyatifTescil !== '-' && palyatifFiili !== '-') palyatifGosterim = `${formatNumStr(palyatifTescil)} / ${formatNumStr(palyatifFiili)}`;
                 else if (palyatifFiili !== '-') palyatifGosterim = formatNumStr(palyatifFiili);
 
-                // 10. Klinik Yatak Doluluk Oranı (BV)
-                const yatakDolulukRaw = getCol(row, 'BV');
+                // 10. Klinik Yatak Doluluk Oranı (DI)
+                const yatakDolulukRaw = getCol(row, 'DI');
                 let dolulukGosterim = '-';
                 if (yatakDolulukRaw !== '-') {
                     const dNum = parseNum(yatakDolulukRaw);
                     dolulukGosterim = dNum <= 1 ? `%${(dNum * 100).toFixed(1)}` : `%${dNum.toFixed(1)}`;
                 }
 
-                // 11. Toplam Acil Başvuru (CY + CZ + DA)
-                const acilEriskin = parseNum(getCol(row, 'CY'));
-                const acilCocuk = parseNum(getCol(row, 'CZ'));
-                const acilKadin = parseNum(getCol(row, 'DA'));
+                // 11. Toplam Acil Başvuru (FQ + FR + FS)
+                const acilEriskin = parseNum(getCol(row, 'FQ'));
+                const acilCocuk = parseNum(getCol(row, 'FR'));
+                const acilKadin = parseNum(getCol(row, 'FS'));
                 const toplamAcil = acilEriskin + acilCocuk + acilKadin;
                 const acilGosterim = toplamAcil > 0 ? toplamAcil.toLocaleString('tr-TR') : '-';
 
-                // 12. Acil Müşahede Yatak (DB + DC + DD)
-                const musahedeEriskin = parseNum(getCol(row, 'DB'));
-                const musahedeCocuk = parseNum(getCol(row, 'DC'));
-                const musahedeKadin = parseNum(getCol(row, 'DD'));
+                // 12. Acil Müşahede Yatak (FU + FV + FW)
+                const musahedeEriskin = parseNum(getCol(row, 'FU'));
+                const musahedeCocuk = parseNum(getCol(row, 'FV'));
+                const musahedeKadin = parseNum(getCol(row, 'FW'));
                 const toplamMusahede = musahedeEriskin + musahedeCocuk + musahedeKadin;
                 const musahedeGosterim = toplamMusahede > 0 ? `${toplamMusahede} Yatak` : '-';
 
-                // 13. Günlük Poliklinik (MHRS / Ayaktan Dağılımı: CT / CU)
-                const mhrsGunluk = parseNum(getCol(row, 'CT'));
-                const ayaktanGunluk = parseNum(getCol(row, 'CU'));
-                const gunlukPoliNum = parseNum(getCol(row, 'CV'));
+                // 13. Günlük Poliklinik (FL / FM / FN)
+                const mhrsGunluk = parseNum(getCol(row, 'FL'));
+                const ayaktanGunluk = parseNum(getCol(row, 'FM'));
+                const gunlukPoliNum = parseNum(getCol(row, 'FN'));
                 let poliDagitimGosterim = '-';
                 if (mhrsGunluk > 0 && gunlukPoliNum > 0) {
                     const mhrsOran = ((mhrsGunluk / gunlukPoliNum) * 100).toFixed(0);
@@ -8700,84 +8727,83 @@ if (currentMhrsSubTab === 'H') {
                     poliDagitimGosterim = gunlukPoliNum.toLocaleString('tr-TR');
                 }
 
-                // 14. Oda Başına Günlük Hasta (CV / CW)
+                // 14. Oda Başına Günlük Hasta (FN / FO)
                 let odaBasinaGosterim = '-';
                 if (gunlukPoliNum > 0 && poliOdaNum > 0) {
                     const hastaOda = Math.round(gunlukPoliNum / poliOdaNum);
                     odaBasinaGosterim = `${hastaOda} Hasta / Oda`;
                 }
 
-                // 15. BT (DF / DG)
-                const btAdet = getCol(row, 'DF');
-                const btDetay = getCol(row, 'DG');
+                // 15. BT (FX / FY)
+                const btAdet = getCol(row, 'FX');
+                const btDetay = getCol(row, 'FY');
                 let btGosterim = '-';
                 if (btAdet !== '-' && btDetay !== '-') btGosterim = `${btAdet} Adet (${btDetay})`;
                 else if (btAdet !== '-') btGosterim = `${btAdet} Adet`;
 
-                // 16. MR (DH / DI)
-                const mrAdet = getCol(row, 'DH');
-                const mrDetay = getCol(row, 'DI');
+                // 16. MR (FZ / GA)
+                const mrAdet = getCol(row, 'FZ');
+                const mrDetay = getCol(row, 'GA');
                 let mrGosterim = '-';
                 if (mrAdet !== '-' && mrDetay !== '-') mrGosterim = `${mrAdet} Adet (${mrDetay})`;
                 else if (mrAdet !== '-') mrGosterim = `${mrAdet} Adet`;
 
-                // 17. Diyaliz Cihaz (CX)
-                const diyalizCihaz = getCol(row, 'CX');
+                // 17. Diyaliz Cihaz (FP)
+                const diyalizCihaz = getCol(row, 'FP');
 
-                // 18. Primer Sezaryen Oranı (AZ)
-                const sezaryenRaw = getCol(row, 'AZ');
+                // 18. Primer Sezaryen Oranı (CK)
+                const sezaryenRaw = getCol(row, 'CK');
                 let sezaryenGosterim = '-';
                 if (sezaryenRaw !== '-') {
                     const sNum = parseNum(sezaryenRaw);
                     sezaryenGosterim = sNum <= 1 && sNum > 0 ? `%${(sNum * 100).toFixed(1)}` : `%${sNum.toFixed(1)}`;
                 }
 
-                // 19. Hemşire & Ebe Gücü (BN Hemşire / BO Ebe)
-                const hemsireSayi = getCol(row, 'BN');
-                const ebeSayi = getCol(row, 'BO');
+                // 19. Hemşire & Ebe Gücü (CY / CZ)
+                const hemsireSayi = getCol(row, 'CY');
+                const ebeSayi = getCol(row, 'CZ');
                 let hemsireEbeGosterim = '-';
                 if (hemsireSayi !== '-' && ebeSayi !== '-') hemsireEbeGosterim = `${formatNumStr(hemsireSayi)} / ${formatNumStr(ebeSayi)}`;
                 else if (hemsireSayi !== '-') hemsireEbeGosterim = formatNumStr(hemsireSayi);
 
-                // 20. Günübirlik Cerrahi Sayısı (DP + DQ + DR)
-                const gunubirlikD = parseNum(getCol(row, 'DP'));
-                const gunubirlikE = parseNum(getCol(row, 'DQ'));
-                const gunubirlikABC = parseNum(getCol(row, 'DR'));
+                // 20. Günübirlik Cerrahi Sayısı (GH + GI + GJ)
+                const gunubirlikD = parseNum(getCol(row, 'GH'));
+                const gunubirlikE = parseNum(getCol(row, 'GI'));
+                const gunubirlikABC = parseNum(getCol(row, 'GJ'));
                 const toplamGunubirlik = gunubirlikD + gunubirlikE + gunubirlikABC;
                 const gunubirlikGosterim = toplamGunubirlik > 0 ? `${toplamGunubirlik.toLocaleString('tr-TR')} Ameliyat` : '-';
 
-                // Hekim Sayısı (BL / BM)
-                const hekimUzman = getCol(row, 'BL');
-                const hekimKlinisyen = getCol(row, 'BM');
-                let hekimGosterim = '-';
-                if (hekimUzman !== '-' && hekimKlinisyen !== '-') hekimGosterim = `${formatNumStr(hekimUzman)} / ${formatNumStr(hekimKlinisyen)}`;
-                else if (hekimUzman !== '-') hekimGosterim = formatNumStr(hekimUzman);
+                // Uzman Hekim Sayısı (CX)
+                const hekimGosterim = formatNumStr(getCol(row, 'CX'));
 
-                // Özellikli Hizmetler (N)
-                let aktifHizmetler = [];
-                const ozellikliMetin = getCol(row, 'N');
-                if (ozellikliMetin !== '-' && ozellikliMetin.length > 3) {
-                    aktifHizmetler = ozellikliMetin.split(/[,;\n\r\-•]+/).map(s => s.trim()).filter(Boolean);
-                } else {
-                    if (getCol(row, 'O') !== '-' && getCol(row, 'O').toUpperCase() !== 'YOK') aktifHizmetler.push('Kalp Merkezi');
-                    if (getCol(row, 'Q') !== '-' && getCol(row, 'Q').toUpperCase() !== 'YOK') aktifHizmetler.push('Yanık Ünitesi');
-                    if (getCol(row, 'S') !== '-' && getCol(row, 'S').toUpperCase() !== 'YOK') aktifHizmetler.push('Hiperbarik Oksijen Merkezi');
-                    if (getCol(row, 'U') !== '-' && getCol(row, 'U').toUpperCase() !== 'YOK') aktifHizmetler.push('Nöromüsküler Hastalıklar M.');
-                    if (getCol(row, 'W') !== '-' && getCol(row, 'W').toUpperCase() !== 'YOK') aktifHizmetler.push('ROP Tanı ve Tedavi Merkezi');
-                    if (getCol(row, 'Z') !== '-' && getCol(row, 'Z').toUpperCase() !== 'YOK') aktifHizmetler.push('Organ Nakil Merkezi');
-                    if (getCol(row, 'AI') !== '-' && getCol(row, 'AI').toUpperCase() !== 'YOK') aktifHizmetler.push('Göz Bankası');
-                    if (getCol(row, 'AK') !== '-' && getCol(row, 'AK').toUpperCase() !== 'YOK') aktifHizmetler.push('Perinatal Merkez');
-                    if (getCol(row, 'AM') !== '-' && getCol(row, 'AM').toUpperCase() !== 'YOK') aktifHizmetler.push('Uyku Merkezi');
-                    if (getCol(row, 'AS') !== '-' && getCol(row, 'AS').toUpperCase() !== 'YOK') aktifHizmetler.push('KİT (Kemik İliği) Merkezi');
-                    if (getCol(row, 'AW') !== '-' && getCol(row, 'AW').toUpperCase() !== 'YOK') aktifHizmetler.push('Terapötik Aferez Merkezi');
-                    if (getCol(row, 'BJ') !== '-' && getCol(row, 'BJ').toUpperCase() !== 'YOK') aktifHizmetler.push('Üremeye Yardımcı Tedavi M. (Tüp Bebek)');
-                }
-                if (aktifHizmetler.length === 0) {
-                    aktifHizmetler = ['Acil Sağlık Hizmetleri', 'Yoğun Bakım Hizmetleri', 'Diyaliz Ünitesi', 'Görüntüleme Hizmetleri'];
-                }
+                // Özellikli Hizmetler (Sadece O:AV arası VAR/YOK durumları — işlem sayıları hariç)
+                const hizmetSutunlariNAV = [
+                    { col: 'O',  ad: 'El Cerrahisi' },
+                    { col: 'Q',  ad: 'GETAT' },
+                    { col: 'S',  ad: 'Genetik Merkezi' },
+                    { col: 'U',  ad: 'Diyaliz Merkezi' },
+                    { col: 'W',  ad: 'Robotik Cerrahi' },
+                    { col: 'Y',  ad: 'Robotik Yürüme' },
+                    { col: 'AA', ad: 'İnme Merkezi' },
+                    { col: 'AC', ad: 'İnme Ünitesi' },
+                    { col: 'AE', ad: 'Brakiterapi' },
+                    { col: 'AG', ad: 'CT Simülatör' },
+                    { col: 'AI', ad: 'Gamma Kamera' },
+                    { col: 'AK', ad: 'LİNAC' },
+                    { col: 'AM', ad: 'PET-CT' },
+                    { col: 'AO', ad: 'Tomoterapi' },
+                    { col: 'AQ', ad: 'SPECT-CT' },
+                    { col: 'AS', ad: 'Kemoterapi' },
+                    { col: 'AU', ad: 'RİT Odası' }
+                ];
 
-                // DT: Google Drive Dış Cephe Fotoğrafı
-                const rawLink = getCol(row, 'DT');
+                const aktifHizmetler = [];
+                hizmetSutunlariNAV.forEach(hiz => {
+                    if (hasVar(row, hiz.col)) aktifHizmetler.push(hiz.ad);
+                });
+
+                // GL: Google Drive Dış Cephe Fotoğrafı
+                const rawLink = getCol(row, 'GL');
                 let fotoUrl = 'https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?q=80&w=1000&auto=format&fit=crop';
                 if (rawLink && rawLink !== '-' && rawLink.includes('drive.google.com')) {
                     const match = rawLink.match(/\/d\/([a-zA-Z0-9_-]+)/) || rawLink.match(/id=([a-zA-Z0-9_-]+)/);
@@ -8785,7 +8811,10 @@ if (currentMhrsSubTab === 'H') {
                 } else if (rawLink && rawLink !== '-') {
                     fotoUrl = rawLink;
                 }
-const sunumRaw = getCol(row, 'DU');
+
+                // GM: Sunum Linkleri
+                const sunumRaw = getCol(row, 'GM');
+
                 return {
                     id: idx,
                     hastaneAdi: kurumAdi,
@@ -8799,35 +8828,34 @@ const sunumRaw = getCol(row, 'DU');
                     kapaliOtopark: formatNumStr(getCol(row, 'J')),
                     acikOtopark: formatNumStr(getCol(row, 'K')),
                     hekimSayisi: hekimGosterim,
-                    gunlukPoliklinik: formatNumStr(getCol(row, 'CV')),
-                    
-                    // 20 Kırmızı Kutu
-                    yatakSayisi: yatakGosterim,             // 1
-                    poliklinikOda: formatNumStr(poliOda),   // 2
-                    ameliyathane: formatNumStr(ameliyatMasa), // 3
-                    nitelikliCerrahi: nitelikliGosterim,    // 4
-                    yogunBakimYatak: ybGosterim,           // 5
-                    yb3Seviye: yb3Gosterim,                 // 6 (YENİ)
-                    gunlukAmeliyat: gunlukAmeliyatGosterim, // 7
-                    masaBasinaAmeliyat: masaBasinaGosterim, // 8
-                    palyatif: palyatifGosterim,             // 9
-                    yatakDoluluk: dolulukGosterim,          // 10
-                    toplamAcil: acilGosterim,               // 11
-                    acilMusahede: musahedeGosterim,         // 12
-                    poliklinikDagitim: poliDagitimGosterim, // 13 (YENİ)
-                    odaBasinaHasta: odaBasinaGosterim,      // 14
-                    bt: btGosterim,                         // 15
-                    mr: mrGosterim,                         // 16
-                    diyaliz: diyalizCihaz,                  // 17
-                    primerSezaryen: sezaryenGosterim,       // 18 (YENİ)
-                    hemsireEbe: hemsireEbeGosterim,         // 19 (YENİ)
-                    gunubirlikCerrahi: gunubirlikGosterim,  // 20 (YENİ)
-                    
+                    gunlukPoliklinik: formatNumStr(getCol(row, 'FN')),
+
+                    yatakSayisi: yatakGosterim,
+                    poliklinikOda: formatNumStr(poliOda),
+                    ameliyathane: formatNumStr(ameliyatMasa),
+                    nitelikliCerrahi: nitelikliGosterim,
+                    yogunBakimYatak: ybGosterim,
+                    yb3Seviye: yb3Gosterim,
+                    gunlukAmeliyat: gunlukAmeliyatGosterim,
+                    masaBasinaAmeliyat: masaBasinaGosterim,
+                    palyatif: palyatifGosterim,
+                    yatakDoluluk: dolulukGosterim,
+                    toplamAcil: acilGosterim,
+                    acilMusahede: musahedeGosterim,
+                    poliklinikDagitim: poliDagitimGosterim,
+                    odaBasinaHasta: odaBasinaGosterim,
+                    bt: btGosterim,
+                    mr: mrGosterim,
+                    diyaliz: diyalizCihaz,
+                    primerSezaryen: sezaryenGosterim,
+                    hemsireEbe: hemsireEbeGosterim,
+                    gunubirlikCerrahi: gunubirlikGosterim,
+
                     ozellikliHizmetler: aktifHizmetler.join(', '),
                     lat: lat,
-lng: lng,
-sunumMetni: sunumRaw
-};
+                    lng: lng,
+                    sunumMetni: sunumRaw
+                };
             });
 
             renderHastaneKunyeGrid(hastaneKunyeListesi);
@@ -8916,7 +8944,9 @@ sunumMetni: sunumRaw
         const h = hastaneKunyeListesi.find(item => item.id === id);
         if (!h) return;
 
-        const services = h.ozellikliHizmetler.split(/[,;\n\r\-•]+/).map(s => s.trim()).filter(Boolean);
+        const services = h.ozellikliHizmetler
+            ? h.ozellikliHizmetler.split(',').map(s => s.trim()).filter(Boolean)
+            : [];
         const streetViewUrl = `https://maps.google.com/maps?layer=c&cbll=${h.lat},${h.lng}&cbp=12,0,0,0,0&output=svembed`;
 
         const html = `
@@ -9029,7 +9059,9 @@ sunumMetni: sunumRaw
                             <span class="fw-bold text-dark small text-uppercase">Özellikli Sağlık Hizmetleri & İhtisas Merkezleri</span>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
-                            ${services.map(s => `<span class="service-tag"><i class="bi bi-check-circle-fill"></i> ${s}</span>`).join('')}
+                            ${services.length > 0
+                                ? services.map(s => `<span class="service-tag"><i class="bi bi-check-circle-fill"></i> ${s}</span>`).join('')
+                                : '<span class="text-muted small">O:AV aralığında aktif özellikli hizmet kaydı bulunmamaktadır.</span>'}
                         </div>
                     </div>
                 </div>
