@@ -8533,26 +8533,27 @@ if (currentMhrsSubTab === 'H') {
     };
 
 // =========================================================================
-    // HASTANE KÜNYE & 20 KARTLI OPERASYONEL YÖNETİCİ MOTORU
+    // HASTANE KÜNYE & KHB-2 ÜST KURUM YÖNETİCİ MOTORU
     // =========================================================================
     let hastaneKunyeListesi = [];
+    let khb2OzetVerisi = null;
     let kunyeLeafletMap = null;
     let kunyeRadarMarker = null;
 
     async function initHastaneKunyeDashboard() {
         showLoading('kunyeGridContainer', 'Hastane künyeleri Google Sheets üzerinden taranıyor...');
-        
+
         const spreadsheetId = '1g6Ar7QxXvs9LxaWi9xM7AggPOvbh7lOG78kQCKWIbH4';
         const gid = '2005676341';
         const url = 'https://docs.google.com/spreadsheets/d/' + spreadsheetId + '/gviz/tq?tqx=out:csv&gid=' + gid;
-        
+
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error("Google Sheets tablosu okunamadı.");
-            
+
             const text = await res.text();
             const rows = parseCSV(text);
-            
+
             if (!rows || rows.length <= 1) {
                 document.getElementById('kunyeGridContainer').innerHTML = '<div class="alert alert-warning text-center">Tabloda hastane verisi bulunamadı.</div>';
                 return;
@@ -8580,7 +8581,29 @@ if (currentMhrsSubTab === 'H') {
                 return isNaN(num) ? 0 : num;
             };
 
-const formatNumStr = (val) => {
+            // "25+2" gibi ifadeleri doğru toplar (27)
+            const parseSumExpr = (val) => {
+                if (!val || val === '-') return 0;
+                const s = val.toString().trim();
+                if (s.includes('+')) {
+                    return s.split('+').reduce((acc, part) => acc + parseNum(part), 0);
+                }
+                return parseNum(s);
+            };
+
+            // "191/189" gibi Tescilli/Fiili ifadeleri ayırır
+            const parseSlashedPair = (val) => {
+                if (!val || val === '-') return { tescil: 0, fiili: 0 };
+                const s = val.toString().trim();
+                if (s.includes('/')) {
+                    const parts = s.split('/');
+                    return { tescil: parseNum(parts[0]), fiili: parseNum(parts[1]) };
+                }
+                const n = parseNum(s);
+                return { tescil: n, fiili: n };
+            };
+
+            const formatNumStr = (val) => {
                 if (!val || val === '-') return '-';
                 const s = val.toString().trim();
                 if (s.includes('/')) {
@@ -8599,13 +8622,36 @@ const formatNumStr = (val) => {
                 return v.toUpperCase().replace(/İ/g, 'I').includes('VAR');
             };
 
-            const gecersizKelimeler = ['HASTANE ADI', 'KURUM ADI', 'TOPLAM', 'SIRA NO', 'GENEL', 'TESİS ADI', 'TEDAVİ OLAN'];
+            // Google Sheets'te "KHB-2" adlı satırı yalnızca klasör/sunum linki için yakala (hastane toplamlarına dahil etme)
+            const khb2SheetRow = rows.slice(1).find(r => (r[0] || '').toString().trim().toUpperCase() === 'KHB-2');
+
+            const gecersizKelimeler = ['HASTANE ADI', 'KURUM ADI', 'TOPLAM', 'SIRA NO', 'GENEL', 'TESİS ADI', 'TEDAVİ OLAN', 'KHB-2'];
             const hastaneSatirlari = rows.slice(1).filter(row => {
                 const ad = (row[0] || '').toString().trim();
                 if (!ad || ad.length < 3) return false;
                 const upAd = ad.toUpperCase();
                 return !gecersizKelimeler.some(g => upAd === g || upAd.startsWith(g));
             });
+
+            const hizmetSutunlariNAV = [
+                { col: 'O',  ad: 'El Cerrahisi' },
+                { col: 'Q',  ad: 'GETAT' },
+                { col: 'S',  ad: 'Genetik Merkezi' },
+                { col: 'U',  ad: 'Diyaliz Merkezi' },
+                { col: 'W',  ad: 'Robotik Cerrahi' },
+                { col: 'Y',  ad: 'Robotik Yürüme' },
+                { col: 'AA', ad: 'İnme Merkezi' },
+                { col: 'AC', ad: 'İnme Ünitesi' },
+                { col: 'AE', ad: 'Brakiterapi' },
+                { col: 'AG', ad: 'CT Simülatör' },
+                { col: 'AI', ad: 'Gamma Kamera' },
+                { col: 'AK', ad: 'LİNAC' },
+                { col: 'AM', ad: 'PET-CT' },
+                { col: 'AO', ad: 'Tomoterapi' },
+                { col: 'AQ', ad: 'SPECT-CT' },
+                { col: 'AS', ad: 'Kemoterapi' },
+                { col: 'AU', ad: 'RİT Odası' }
+            ];
 
             hastaneKunyeListesi = hastaneSatirlari.map((row, idx) => {
                 const kurumAdi = getCol(row, 'A');
@@ -8662,10 +8708,15 @@ const formatNumStr = (val) => {
                 // 6. 3. Seviye Erişkin YBÜ (DU Yatak / DV Doluluk %)
                 const yb3Yatak = getCol(row, 'DU');
                 const yb3Doluluk = getCol(row, 'DV');
+                const yb3Pair = parseSlashedPair(yb3Yatak);
+                let yb3DolulukYuzde = 0;
+                if (yb3Doluluk !== '-') {
+                    const rawD = parseNum(yb3Doluluk);
+                    yb3DolulukYuzde = rawD <= 1 ? rawD * 100 : rawD;
+                }
                 let yb3Gosterim = '-';
                 if (yb3Yatak !== '-' && yb3Doluluk !== '-') {
-                    const dolulukVal = parseNum(yb3Doluluk) <= 1 ? (parseNum(yb3Doluluk) * 100).toFixed(0) : parseNum(yb3Doluluk).toFixed(0);
-                    yb3Gosterim = `${formatNumStr(yb3Yatak)} (%${dolulukVal})`;
+                    yb3Gosterim = `${formatNumStr(yb3Yatak)} (%${yb3DolulukYuzde.toFixed(0)})`;
                 } else if (yb3Yatak !== '-') {
                     yb3Gosterim = `${formatNumStr(yb3Yatak)} Yatak`;
                 }
@@ -8693,10 +8744,12 @@ const formatNumStr = (val) => {
 
                 // 10. Klinik Yatak Doluluk Oranı (DI)
                 const yatakDolulukRaw = getCol(row, 'DI');
+                let yatakDolulukYuzde = 0;
                 let dolulukGosterim = '-';
                 if (yatakDolulukRaw !== '-') {
                     const dNum = parseNum(yatakDolulukRaw);
-                    dolulukGosterim = dNum <= 1 ? `%${(dNum * 100).toFixed(1)}` : `%${dNum.toFixed(1)}`;
+                    yatakDolulukYuzde = dNum <= 1 ? dNum * 100 : dNum;
+                    dolulukGosterim = `%${yatakDolulukYuzde.toFixed(1)}`;
                 }
 
                 // 11. Toplam Acil Başvuru (FQ + FR + FS)
@@ -8753,10 +8806,12 @@ const formatNumStr = (val) => {
 
                 // 18. Primer Sezaryen Oranı (CK)
                 const sezaryenRaw = getCol(row, 'CK');
+                let sezaryenYuzde = 0;
                 let sezaryenGosterim = '-';
                 if (sezaryenRaw !== '-') {
                     const sNum = parseNum(sezaryenRaw);
-                    sezaryenGosterim = sNum <= 1 && sNum > 0 ? `%${(sNum * 100).toFixed(1)}` : `%${sNum.toFixed(1)}`;
+                    sezaryenYuzde = (sNum <= 1 && sNum > 0) ? sNum * 100 : sNum;
+                    sezaryenGosterim = `%${sezaryenYuzde.toFixed(1)}`;
                 }
 
                 // 19. Hemşire & Ebe Gücü (CY / CZ)
@@ -8776,27 +8831,7 @@ const formatNumStr = (val) => {
                 // Uzman Hekim Sayısı (CX)
                 const hekimGosterim = formatNumStr(getCol(row, 'CX'));
 
-                // Özellikli Hizmetler (Sadece O:AV arası VAR/YOK durumları — işlem sayıları hariç)
-                const hizmetSutunlariNAV = [
-                    { col: 'O',  ad: 'El Cerrahisi' },
-                    { col: 'Q',  ad: 'GETAT' },
-                    { col: 'S',  ad: 'Genetik Merkezi' },
-                    { col: 'U',  ad: 'Diyaliz Merkezi' },
-                    { col: 'W',  ad: 'Robotik Cerrahi' },
-                    { col: 'Y',  ad: 'Robotik Yürüme' },
-                    { col: 'AA', ad: 'İnme Merkezi' },
-                    { col: 'AC', ad: 'İnme Ünitesi' },
-                    { col: 'AE', ad: 'Brakiterapi' },
-                    { col: 'AG', ad: 'CT Simülatör' },
-                    { col: 'AI', ad: 'Gamma Kamera' },
-                    { col: 'AK', ad: 'LİNAC' },
-                    { col: 'AM', ad: 'PET-CT' },
-                    { col: 'AO', ad: 'Tomoterapi' },
-                    { col: 'AQ', ad: 'SPECT-CT' },
-                    { col: 'AS', ad: 'Kemoterapi' },
-                    { col: 'AU', ad: 'RİT Odası' }
-                ];
-
+                // Özellikli Hizmetler (Sadece O:AV arası VAR/YOK durumları)
                 const aktifHizmetler = [];
                 hizmetSutunlariNAV.forEach(hiz => {
                     if (hasVar(row, hiz.col)) aktifHizmetler.push(hiz.ad);
@@ -8854,28 +8889,228 @@ const formatNumStr = (val) => {
                     ozellikliHizmetler: aktifHizmetler.join(', '),
                     lat: lat,
                     lng: lng,
-                    sunumMetni: sunumRaw
+                    sunumMetni: sunumRaw,
+
+                    raw: {
+                        arsaAlani: parseNum(getCol(row, 'G')),
+                        binaOturum: parseNum(getCol(row, 'H')),
+                        kapaliAlan: parseNum(getCol(row, 'I')),
+                        kapaliOtopark: parseNum(getCol(row, 'J')),
+                        acikOtopark: parseNum(getCol(row, 'K')),
+                        uzmanHekim: parseNum(getCol(row, 'CX')),
+                        hemsire: parseNum(hemsireSayi),
+                        ebe: parseNum(ebeSayi),
+                        toplamPersonel: parseNum(getCol(row, 'DD')),
+                        yatakTescil: parseNum(yatakTescil),
+                        yatakFiili: parseNum(yatakFiili),
+                        yatakDoluluk: yatakDolulukYuzde,
+                        poliOda: poliOdaNum,
+                        ameliyatMasa: ameliyatMasaNum,
+                        abcAmeliyat: abcToplam,
+                        toplamAmeliyat: toplamAmeliyatNum,
+                        ybTescil: parseNum(ybTescil),
+                        ybFiili: parseNum(ybFiili),
+                        yb3Fiili: yb3Pair.fiili,
+                        yb3Doluluk: yb3DolulukYuzde,
+                        palyatifTescil: parseNum(palyatifTescil),
+                        palyatifFiili: parseNum(palyatifFiili),
+                        toplamAcil: toplamAcil,
+                        acilMusahede: toplamMusahede,
+                        mhrsGunluk: mhrsGunluk,
+                        gunlukPoli: gunlukPoliNum,
+                        btAdet: parseNum(btAdet),
+                        mrAdet: parseNum(mrAdet),
+                        diyalizCihaz: parseSumExpr(diyalizCihaz),
+                        primerSezaryen: sezaryenYuzde,
+                        gunubirlikAmeliyat: toplamGunubirlik,
+                        aktifHizmetListesi: aktifHizmetler
+                    }
                 };
             });
 
-            renderHastaneKunyeGrid(hastaneKunyeListesi);
-            
+            // KHB-2 ÜST KURUM KONSOLİDE VERİLERİNİ HESAPLA
+            const hCount = hastaneKunyeListesi.length || 1;
+            const sumRaw = (key) => hastaneKunyeListesi.reduce((acc, h) => acc + (h.raw[key] || 0), 0);
+            const avgNonZero = (key) => {
+                const valid = hastaneKunyeListesi.map(h => h.raw[key]).filter(v => v > 0);
+                return valid.length > 0 ? (valid.reduce((a, b) => a + b, 0) / valid.length) : 0;
+            };
+
+            const tArsa = sumRaw('arsaAlani');
+            const tOturum = sumRaw('binaOturum');
+            const tKapali = sumRaw('kapaliAlan');
+            const tKapOtopark = sumRaw('kapaliOtopark');
+            const tAcikOtopark = sumRaw('acikOtopark');
+            const tUzman = sumRaw('uzmanHekim');
+            const tHemsire = sumRaw('hemsire');
+            const tEbe = sumRaw('ebe');
+            const tPersonel = sumRaw('toplamPersonel');
+
+            const tYatakTescil = sumRaw('yatakTescil');
+            const tYatakFiili = sumRaw('yatakFiili');
+            const tPoliOda = sumRaw('poliOda');
+            const tAmeliyatMasa = sumRaw('ameliyatMasa');
+            const tAbcAmeliyat = sumRaw('abcAmeliyat');
+            const tToplamAmeliyat = sumRaw('toplamAmeliyat');
+            const tYbTescil = sumRaw('ybTescil');
+            const tYbFiili = sumRaw('ybFiili');
+            const tYb3Fiili = sumRaw('yb3Fiili');
+            const ortYb3Doluluk = avgNonZero('yb3Doluluk');
+            const tPalyatifTescil = sumRaw('palyatifTescil');
+            const tPalyatifFiili = sumRaw('palyatifFiili');
+            const ortYatakDoluluk = avgNonZero('yatakDoluluk');
+            const tToplamAcil = sumRaw('toplamAcil');
+            const tAcilMusahede = sumRaw('acilMusahede');
+            const tMhrsGunluk = sumRaw('mhrsGunluk');
+            const tGunlukPoli = sumRaw('gunlukPoli');
+            const tBt = sumRaw('btAdet');
+            const tMr = sumRaw('mrAdet');
+            const tDiyaliz = sumRaw('diyalizCihaz');
+            const ortSezaryen = avgNonZero('primerSezaryen');
+            const tGunubirlik = sumRaw('gunubirlikAmeliyat');
+
+            const hizmetSayaci = {};
+            hizmetSutunlariNAV.forEach(hiz => { hizmetSayaci[hiz.ad] = 0; });
+            hastaneKunyeListesi.forEach(h => {
+                h.raw.aktifHizmetListesi.forEach(ad => {
+                    hizmetSayaci[ad] = (hizmetSayaci[ad] || 0) + 1;
+                });
+            });
+            const khb2HizmetRozetleri = Object.entries(hizmetSayaci)
+                .filter(([, sayi]) => sayi > 0)
+                .map(([ad, sayi]) => `${ad} (${sayi} Hastane)`);
+
+            const khb2GunlukAmeliyat = tToplamAmeliyat > 0 ? Math.round(tToplamAmeliyat / 22) : 0;
+            const khb2MasaBasina = (tToplamAmeliyat > 0 && tAmeliyatMasa > 0) ? Math.round(tToplamAmeliyat / tAmeliyatMasa) : 0;
+            const khb2NitelikliOran = tToplamAmeliyat > 0 ? ((tAbcAmeliyat / tToplamAmeliyat) * 100).toFixed(1) : '0';
+            const khb2MhrsOran = tGunlukPoli > 0 ? ((tMhrsGunluk / tGunlukPoli) * 100).toFixed(1) : '0';
+            const khb2OdaBasina = tPoliOda > 0 ? Math.round(tGunlukPoli / tPoliOda) : 0;
+
+            khb2OzetVerisi = {
+                hastaneSayisi: hastaneKunyeListesi.length,
+                sunumMetni: khb2SheetRow ? getCol(khb2SheetRow, 'GM') : '-',
+                arsaToplam: Math.round(tArsa).toLocaleString('tr-TR'),
+                arsaOrt: Math.round(tArsa / hCount).toLocaleString('tr-TR'),
+                kapaliToplam: Math.round(tKapali).toLocaleString('tr-TR'),
+                kapaliOrt: Math.round(tKapali / hCount).toLocaleString('tr-TR'),
+                oturumToplam: Math.round(tOturum).toLocaleString('tr-TR'),
+                kapOtoparkToplam: Math.round(tKapOtopark).toLocaleString('tr-TR'),
+                acikOtoparkToplam: Math.round(tAcikOtopark).toLocaleString('tr-TR'),
+                personelToplam: Math.round(tPersonel).toLocaleString('tr-TR'),
+                uzmanToplam: Math.round(tUzman).toLocaleString('tr-TR'),
+                uzmanOrt: Math.round(tUzman / hCount).toLocaleString('tr-TR'),
+                gunlukPoliToplam: Math.round(tGunlukPoli).toLocaleString('tr-TR'),
+                gunlukPoliOrt: Math.round(tGunlukPoli / hCount).toLocaleString('tr-TR'),
+
+                yatakTop: `${Math.round(tYatakTescil).toLocaleString('tr-TR')} / ${Math.round(tYatakFiili).toLocaleString('tr-TR')}`,
+                yatakOrt: `Ort: ${Math.round(tYatakFiili / hCount).toLocaleString('tr-TR')} Fiili / Hastane`,
+                poliOdaTop: Math.round(tPoliOda).toLocaleString('tr-TR'),
+                poliOdaOrt: `Ort: ${Math.round(tPoliOda / hCount).toLocaleString('tr-TR')} / Hastane`,
+                masaTop: Math.round(tAmeliyatMasa).toLocaleString('tr-TR'),
+                masaOrt: `Ort: ${(tAmeliyatMasa / hCount).toFixed(1)} / Hastane`,
+                nitelikliTop: `${Math.round(tAbcAmeliyat).toLocaleString('tr-TR')} (%${khb2NitelikliOran})`,
+                nitelikliOrt: `Ort: ${Math.round(tAbcAmeliyat / hCount).toLocaleString('tr-TR')} / Hastane`,
+                ybTop: `${Math.round(tYbTescil).toLocaleString('tr-TR')} / ${Math.round(tYbFiili).toLocaleString('tr-TR')}`,
+                ybOrt: `Ort: ${Math.round(tYbFiili / hCount).toLocaleString('tr-TR')} Fiili / Hastane`,
+                yb3Top: `${Math.round(tYb3Fiili).toLocaleString('tr-TR')} (%${ortYb3Doluluk.toFixed(1)})`,
+                yb3Ort: `Bölge Ort. Doluluk: %${ortYb3Doluluk.toFixed(1)}`,
+                gunlukAmeliyatTop: `${khb2GunlukAmeliyat.toLocaleString('tr-TR')} / Gün`,
+                gunlukAmeliyatOrt: `Ort: ${Math.round(khb2GunlukAmeliyat / hCount).toLocaleString('tr-TR')} / Hastane`,
+                masaBasinaTop: `${khb2MasaBasina.toLocaleString('tr-TR')} Ameliyat`,
+                masaBasinaOrt: `Toplam ${Math.round(tToplamAmeliyat).toLocaleString('tr-TR')} Ameliyat`,
+                palyatifTop: `${Math.round(tPalyatifTescil).toLocaleString('tr-TR')} / ${Math.round(tPalyatifFiili).toLocaleString('tr-TR')}`,
+                palyatifOrt: `Ort: ${(tPalyatifFiili / hCount).toFixed(1)} Fiili / Hastane`,
+                dolulukOrt: `%${ortYatakDoluluk.toFixed(1)}`,
+                dolulukAlt: `Bölge Hastane Ortalaması`,
+                acilTop: Math.round(tToplamAcil).toLocaleString('tr-TR'),
+                acilOrt: `Ort: ${Math.round(tToplamAcil / hCount).toLocaleString('tr-TR')} / Hastane`,
+                musahedeTop: `${Math.round(tAcilMusahede).toLocaleString('tr-TR')} Yatak`,
+                musahedeOrt: `Ort: ${Math.round(tAcilMusahede / hCount).toLocaleString('tr-TR')} / Hastane`,
+                mhrsTop: `${Math.round(tMhrsGunluk).toLocaleString('tr-TR')} (%${khb2MhrsOran})`,
+                mhrsOrt: `Ort: ${Math.round(tMhrsGunluk / hCount).toLocaleString('tr-TR')} / Hastane`,
+                odaBasinaTop: `${khb2OdaBasina} Hasta / Oda`,
+                odaBasinaOrt: `Bölge Poliklinik Yoğunluğu`,
+                btTop: `${Math.round(tBt).toLocaleString('tr-TR')} Adet`,
+                btOrt: `Ort: ${(tBt / hCount).toFixed(1)} / Hastane`,
+                mrTop: `${Math.round(tMr).toLocaleString('tr-TR')} Adet`,
+                mrOrt: `Ort: ${(tMr / hCount).toFixed(1)} / Hastane`,
+                diyalizTop: `${Math.round(tDiyaliz).toLocaleString('tr-TR')} Cihaz`,
+                diyalizOrt: `Ort: ${(tDiyaliz / hCount).toFixed(1)} / Hastane`,
+                sezaryenOrt: `%${ortSezaryen.toFixed(1)}`,
+                sezaryenAlt: `Doğum Yapan Hastane Ort.`,
+                hemsireEbeTop: `${Math.round(tHemsire).toLocaleString('tr-TR')} / ${Math.round(tEbe).toLocaleString('tr-TR')}`,
+                hemsireEbeOrt: `Toplam: ${Math.round(tHemsire + tEbe).toLocaleString('tr-TR')}`,
+                gunubirlikTop: `${Math.round(tGunubirlik).toLocaleString('tr-TR')} Ameliyat`,
+                gunubirlikOrt: `Ort: ${Math.round(tGunubirlik / hCount).toLocaleString('tr-TR')} / Hastane`,
+                hizmetRozetleri: khb2HizmetRozetleri
+            };
+
+            renderHastaneKunyeGrid(hastaneKunyeListesi, true);
+
         } catch(err) {
             console.error("Hastane künye yükleme hatası:", err);
             document.getElementById('kunyeGridContainer').innerHTML = '<div class="alert alert-danger py-4" style="border-radius:12px;"><h5 class="fw-bold"><i class="bi bi-exclamation-triangle"></i> Künye Verisi Alınamadı</h5><p class="small mb-0">Google Sheets tablosuna erişilemedi. (' + err.message + ')</p></div>';
         }
     }
 
-    function renderHastaneKunyeGrid(list) {
+    function renderHastaneKunyeGrid(list, showKhb2 = true) {
         const container = document.getElementById('kunyeGridContainer');
         if (!container) return;
-        
-        if (list.length === 0) {
+
+        let khb2CardHtml = '';
+        if (showKhb2 && khb2OzetVerisi) {
+            const k = khb2OzetVerisi;
+            khb2CardHtml = `
+            <div class="col-md-4 col-sm-6">
+                <div class="kunye-hospital-card" style="border: 2px solid #4f46e5;" onclick="window.acKhb2KunyeModal()">
+                    <div class="card-img-wrapper d-flex flex-column align-items-center justify-content-center text-white p-3" style="background: linear-gradient(135deg, #0b1329 0%, #312e81 60%, #4f46e5 100%);">
+                        <div class="p-3 rounded-circle mb-2" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);">
+                            <i class="bi bi-buildings-fill fs-1 text-info"></i>
+                        </div>
+                        <div class="fw-bold fs-4 tracking-tight">KHB-2</div>
+                        <div class="small opacity-75">Üst Kurum Konsolide Veritabanı</div>
+                        <span class="kunye-role-badge" style="background: rgba(79,70,229,0.9); color:#ffffff;"><i class="bi bi-diagram-3-fill text-warning me-1"></i> ÜST KURUM</span>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
+                        <div>
+                            <h6 class="fw-bold mb-1 text-dark">KHB-2</h6>
+                            <div class="text-muted small mb-3"><i class="bi bi-hospital-fill text-primary me-1"></i> Bağlı Hastane Sayısı: <b>${k.hastaneSayisi} Kurum</b></div>
+
+                            <div class="row g-2 text-center pt-2 border-top">
+                                <div class="col-4">
+                                    <div class="text-secondary small" style="font-size:10px; font-weight:700;">TOP. YATAK (T/F)</div>
+                                    <div class="fw-bold text-dark" style="font-size:12px;">${k.yatakTop}</div>
+                                </div>
+                                <div class="col-4 border-start border-end">
+                                    <div class="text-secondary small" style="font-size:10px; font-weight:700;">TOP. YBÜ (T/F)</div>
+                                    <div class="fw-bold text-danger" style="font-size:12px;">${k.ybTop}</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-secondary small" style="font-size:10px; font-weight:700;">TOP. POLİKLİNİK</div>
+                                    <div class="fw-bold text-primary" style="font-size:12px;">${k.poliOdaTop}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <button class="btn btn-sm btn-outline-danger w-100 mt-3 fw-bold" style="border-radius:10px;">
+                                <i class="bi bi-eye-fill me-1"></i> Detaylı Künyeyi Aç
+                            </button>
+                            <button class="btn btn-sm w-100 mt-2 fw-bold text-white" style="border-radius:10px; background: #4f46e5;" onclick="event.stopPropagation(); window.acKhb2SunumModal()">
+                                <i class="bi bi-folder2-open me-1"></i> Sunum / Branş Sunumu / Dokümanlar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        if (list.length === 0 && !khb2CardHtml) {
             container.innerHTML = '<div class="col-12 text-center text-muted py-5">Aradığınız kriterlere uygun hastane bulunamadı.</div>';
             return;
         }
 
-        container.innerHTML = list.map(h => `
+        const hastaneCardsHtml = list.map(h => `
             <div class="col-md-4 col-sm-6">
                 <div class="kunye-hospital-card" onclick="window.acHastaneKunyeModal(${h.id})">
                     <div class="card-img-wrapper">
@@ -8885,7 +9120,7 @@ const formatNumStr = (val) => {
                     <div class="p-3">
                         <h6 class="fw-bold mb-1 text-dark text-truncate" title="${h.hastaneAdi}">${h.hastaneAdi}</h6>
                         <div class="text-muted small mb-3"><i class="bi bi-geo-alt-fill text-danger me-1"></i> İlçe Nüfusu: ${h.nufus}</div>
-                        
+
                         <div class="row g-2 text-center pt-2 border-top">
                             <div class="col-4">
                                 <div class="text-secondary small" style="font-size:10px; font-weight:700;">YATAK (T/F)</div>
@@ -8905,21 +9140,24 @@ const formatNumStr = (val) => {
                             <i class="bi bi-eye-fill me-1"></i> Detaylı Künyeyi Aç
                         </button>
                         <button class="btn btn-sm w-100 mt-2 fw-bold text-white" style="border-radius:10px; background: #4f46e5;" onclick="event.stopPropagation(); window.acHastaneSunumModal(${h.id})">
-    <i class="bi bi-easel2-fill me-1"></i> Hastane Sunumları
-</button>
+                            <i class="bi bi-easel2-fill me-1"></i> Hastane Sunumları
+                        </button>
                     </div>
                 </div>
             </div>
         `).join('');
+
+        container.innerHTML = khb2CardHtml + hastaneCardsHtml;
     }
 
     window.filtreleKunyeKartlari = function() {
         const query = document.getElementById('kunyeAramaInput')?.value.toLowerCase().trim() || '';
-        const filtered = hastaneKunyeListesi.filter(h => 
-            h.hastaneAdi.toLowerCase().includes(query) || 
+        const showKhb2 = !query || 'khb-2'.includes(query) || 'khb2'.includes(query) || 'üst kurum'.includes(query);
+        const filtered = hastaneKunyeListesi.filter(h =>
+            h.hastaneAdi.toLowerCase().includes(query) ||
             h.rol.toLowerCase().includes(query)
         );
-        renderHastaneKunyeGrid(filtered);
+        renderHastaneKunyeGrid(filtered, showKhb2);
     };
 
     window.switchKunyeView = function(mode) {
@@ -8927,7 +9165,7 @@ const formatNumStr = (val) => {
         const btnMap = document.getElementById('btnViewMap');
         const btnStreet = document.getElementById('btnViewStreet');
         if (!stage) return;
-        
+
         if (mode === 'street') {
             stage.classList.add('street-active');
             btnStreet?.classList.add('active');
@@ -8938,6 +9176,155 @@ const formatNumStr = (val) => {
             btnStreet?.classList.remove('active');
             if (kunyeLeafletMap) kunyeLeafletMap.invalidateSize();
         }
+    };
+
+    // KHB-2 ÜST KURUM DETAYLI KÜNYE MODALI (HARİTA VE BİNA RESMİ YOK, TOPLAM & ORTALAMALAR)
+    window.acKhb2KunyeModal = function() {
+        const k = khb2OzetVerisi;
+        if (!k) return;
+
+        if (kunyeLeafletMap) {
+            kunyeLeafletMap.remove();
+            kunyeLeafletMap = null;
+        }
+
+        const html = `
+            <div class="kunye-header">
+                <div class="kunye-ministry-brand">
+                    <div class="p-2 rounded-circle bg-primary-subtle text-primary border d-flex align-items-center justify-content-center" style="width:48px; height:48px;">
+                        <i class="bi bi-buildings-fill fs-4"></i>
+                    </div>
+                    <div class="kunye-title-block">
+                        <h3 class="fw-bold mb-0 text-dark">KHB-2</h3>
+                        <small class="text-muted fw-semibold">Bağlı Hastaneler Konsolide Toplam & Ortalama Özeti</small>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="kunye-pill-tag"><i class="bi bi-diagram-3-fill text-primary"></i> Kapsam: <b class="text-dark">Üst Kurum</b></div>
+                    <div class="kunye-pill-tag"><i class="bi bi-hospital-fill text-danger"></i> Bağlı Hastane: <b class="text-dark">${k.hastaneSayisi} Kurum</b></div>
+                    <button class="btn btn-sm text-white fw-bold px-3 py-2" style="border-radius:10px; background:#4f46e5;" onclick="kapatKunyeModal(); window.acKhb2SunumModal();">
+                        <i class="bi bi-folder2-open me-1"></i> Sunum / Branş Sunumu / Dokümanlar
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Sol Kolon: Harita ve Fotoğraf Olmadan Fiziki & İK Toplam/Ortalamalar -->
+                <div class="col-lg-4">
+                    <div class="p-3 rounded-3 text-white mb-3 shadow-sm" style="background: linear-gradient(135deg, #0b1329 0%, #312e81 100%);">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="bi bi-bar-chart-line-fill text-info fs-5"></i>
+                            <span class="fw-bold small text-uppercase">Bölge Fiziki & İnsan Kaynağı Özeti</span>
+                        </div>
+                        <p class="small mb-0 opacity-75">Aşağıdaki tüm veriler KHB-2'ye bağlı <b>${k.hastaneSayisi} hastanenin</b> canlı toplamları ve hastane ortalamalarından hesaplanmıştır.</p>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="k-metric-card p-3 flex-column text-center align-items-center">
+                                <span class="k-label">Toplam Arsa Alanı</span>
+                                <span class="k-val" style="font-size:15px;">${k.arsaToplam} m²</span>
+                                <small class="text-muted mt-1" style="font-size:10px;">Ort: ${k.arsaOrt} m²</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="k-metric-card p-3 flex-column text-center align-items-center">
+                                <span class="k-label">Toplam Kapalı Alan</span>
+                                <span class="k-val" style="font-size:15px;">${k.kapaliToplam} m²</span>
+                                <small class="text-muted mt-1" style="font-size:10px;">Ort: ${k.kapaliOrt} m²</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="k-metric-card p-3 flex-column text-center align-items-center">
+                                <span class="k-label">Toplam Bina Oturum</span>
+                                <span class="k-val" style="font-size:15px;">${k.oturumToplam} m²</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="k-metric-card p-3 flex-column text-center align-items-center">
+                                <span class="k-label">Toplam Personel</span>
+                                <span class="k-val" style="font-size:15px;">${k.personelToplam}</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="k-metric-card p-3 flex-column text-center align-items-center">
+                                <span class="k-label">Toplam Kapalı Otopark</span>
+                                <span class="k-val" style="font-size:15px;">${k.kapOtoparkToplam}</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="k-metric-card p-3 flex-column text-center align-items-center">
+                                <span class="k-label">Toplam Açık Otopark</span>
+                                <span class="k-val" style="font-size:15px;">${k.acikOtoparkToplam}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <div class="k-metric-card crimson-theme p-3 text-center flex-column align-items-center">
+                                <div class="k-label">Toplam Uzman Hekim</div>
+                                <div class="k-val" style="font-size:17px;">${k.uzmanToplam}</div>
+                                <small class="text-muted mt-1" style="font-size:10px;">Ort: ${k.uzmanOrt} / Hastane</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="k-metric-card crimson-theme p-3 text-center flex-column align-items-center">
+                                <div class="k-label">Günlük Top. Poliklinik</div>
+                                <div class="k-val" style="font-size:17px;">${k.gunlukPoliToplam}</div>
+                                <small class="text-muted mt-1" style="font-size:10px;">Ort: ${k.gunlukPoliOrt} / Hastane</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ Kolon: 20 Konsolide Toplam & Ortalama Kartı -->
+                <div class="col-lg-8">
+                    <div class="row g-2 mb-3">
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-hospital"></i></div><div><div class="k-label">Top. Yatak (T/F)</div><div class="k-val" style="font-size:13px;">${k.yatakTop}</div><small class="text-muted" style="font-size:9.5px;">${k.yatakOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-door-open-fill"></i></div><div><div class="k-label">Top. Poliklinik Oda</div><div class="k-val" style="font-size:14px;">${k.poliOdaTop}</div><small class="text-muted" style="font-size:9.5px;">${k.poliOdaOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-scissors"></i></div><div><div class="k-label">Top. Ameliyat Masa</div><div class="k-val" style="font-size:14px;">${k.masaTop}</div><small class="text-muted" style="font-size:9.5px;">${k.masaOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-award-fill"></i></div><div><div class="k-label">Nitelikli Cerrahi (ABC)</div><div class="k-val" style="font-size:12.5px;">${k.nitelikliTop}</div><small class="text-muted" style="font-size:9.5px;">${k.nitelikliOrt}</small></div></div></div>
+
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="k-label">Top. Yoğun Bakım (T/F)</div><div class="k-val" style="font-size:13px;">${k.ybTop}</div><small class="text-muted" style="font-size:9.5px;">${k.ybOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-activity"></i></div><div><div class="k-label">3. Sev. Erişkin YBÜ</div><div class="k-val" style="font-size:13px;">${k.yb3Top}</div><small class="text-muted" style="font-size:9.5px;">${k.yb3Ort}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-calendar2-check-fill"></i></div><div><div class="k-label">Günlük Ort. Ameliyat</div><div class="k-val" style="font-size:13px;">${k.gunlukAmeliyatTop}</div><small class="text-muted" style="font-size:9.5px;">${k.gunlukAmeliyatOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-speedometer2"></i></div><div><div class="k-label">Masa Başına Ameliyat</div><div class="k-val" style="font-size:12.5px;">${k.masaBasinaTop}</div><small class="text-muted" style="font-size:9.5px;">${k.masaBasinaOrt}</small></div></div></div>
+
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-bandaid-fill"></i></div><div><div class="k-label">Top. Palyatif (T/F)</div><div class="k-val" style="font-size:13.5px;">${k.palyatifTop}</div><small class="text-muted" style="font-size:9.5px;">${k.palyatifOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-pie-chart-fill"></i></div><div><div class="k-label">Ort. Yatak Doluluk</div><div class="k-val" style="font-size:15px;">${k.dolulukOrt}</div><small class="text-muted" style="font-size:9.5px;">${k.dolulukAlt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-lightning-charge-fill"></i></div><div><div class="k-label">Top. Acil Başvuru</div><div class="k-val" style="font-size:13px;">${k.acilTop}</div><small class="text-muted" style="font-size:9.5px;">${k.acilOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-hospital-fill"></i></div><div><div class="k-label">Top. Acil Müşahede</div><div class="k-val" style="font-size:13.5px;">${k.musahedeTop}</div><small class="text-muted" style="font-size:9.5px;">${k.musahedeOrt}</small></div></div></div>
+
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-calendar2-week-fill"></i></div><div><div class="k-label">Top. MHRS Muayenesi</div><div class="k-val" style="font-size:12px;">${k.mhrsTop}</div><small class="text-muted" style="font-size:9.5px;">${k.mhrsOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-person-check-fill"></i></div><div><div class="k-label">Ort. Oda Başı Hasta</div><div class="k-val" style="font-size:13px;">${k.odaBasinaTop}</div><small class="text-muted" style="font-size:9.5px;">${k.odaBasinaOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-radioactive"></i></div><div><div class="k-label">Top. BT (Tomografi)</div><div class="k-val" style="font-size:14px;">${k.btTop}</div><small class="text-muted" style="font-size:9.5px;">${k.btOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-magnet-fill"></i></div><div><div class="k-label">Top. MR (Rezonans)</div><div class="k-val" style="font-size:14px;">${k.mrTop}</div><small class="text-muted" style="font-size:9.5px;">${k.mrOrt}</small></div></div></div>
+
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-droplet-fill"></i></div><div><div class="k-label">Top. Diyaliz Cihaz</div><div class="k-val" style="font-size:14px;">${k.diyalizTop}</div><small class="text-muted" style="font-size:9.5px;">${k.diyalizOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-gender-female"></i></div><div><div class="k-label">Ort. Primer Sezaryen</div><div class="k-val" style="font-size:14px;">${k.sezaryenOrt}</div><small class="text-muted" style="font-size:9.5px;">${k.sezaryenAlt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-people-fill"></i></div><div><div class="k-label">Top. Hemşire / Ebe</div><div class="k-val" style="font-size:12.5px;">${k.hemsireEbeTop}</div><small class="text-muted" style="font-size:9.5px;">${k.hemsireEbeOrt}</small></div></div></div>
+                        <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-clock-history"></i></div><div><div class="k-label">Top. Günübirlik Amel.</div><div class="k-val" style="font-size:12.5px;">${k.gunubirlikTop}</div><small class="text-muted" style="font-size:9.5px;">${k.gunubirlikOrt}</small></div></div></div>
+                    </div>
+
+                    <!-- Bölge Genelindeki Özellikli Hizmetlerin Hastane Sayısı Dağılımı -->
+                    <div class="p-3 border rounded-3 bg-light shadow-sm">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="bi bi-award-fill text-danger fs-5"></i>
+                            <span class="fw-bold text-dark small text-uppercase">KHB-2 Özellikli Sağlık Hizmetleri Dağılımı (O:AV)</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            ${k.hizmetRozetleri.length > 0
+                                ? k.hizmetRozetleri.map(s => `<span class="service-tag"><i class="bi bi-check-circle-fill"></i> ${s}</span>`).join('')
+                                : '<span class="text-muted small">O:AV aralığında aktif özellikli hizmet kaydı bulunmamaktadır.</span>'}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('kunyeModalIcerik').innerHTML = html;
+        document.getElementById('kunyeModal').classList.add('active');
     };
 
     window.acHastaneKunyeModal = function(id) {
@@ -8966,7 +9353,6 @@ const formatNumStr = (val) => {
             </div>
 
             <div class="row g-4">
-                <!-- Sol Kolon: Harita, Fotoğraf ve Fiziki Alanlar -->
                 <div class="col-lg-4">
                     <div class="mb-3 position-relative">
                         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -8975,7 +9361,7 @@ const formatNumStr = (val) => {
                                 <i class="bi bi-box-arrow-up-right"></i> Haritada Aç
                             </a>
                         </div>
-                        
+
                         <div id="kunyeMapStage" class="kunye-map-stage">
                             <div class="kunye-view-toggle">
                                 <button id="btnViewMap" class="active" onclick="window.switchKunyeView('map')"><i class="bi bi-map-fill"></i> Harita</button>
@@ -9005,7 +9391,7 @@ const formatNumStr = (val) => {
                     <div class="row g-2">
                         <div class="col-6">
                             <div class="k-metric-card crimson-theme p-2 text-center flex-column align-items-center">
-                                <div class="k-label">Uzman / Klinisyen</div>
+                                <div class="k-label">Uzman Hekim</div>
                                 <div class="k-val" style="font-size:16px;">${h.hekimSayisi}</div>
                             </div>
                         </div>
@@ -9018,41 +9404,34 @@ const formatNumStr = (val) => {
                     </div>
                 </div>
 
-                <!-- Sağ Kolon: 20 Kırmızı Kutu Grid (4x5) -->
                 <div class="col-lg-8">
                     <div class="row g-2 mb-3">
-                        <!-- Satır 1 -->
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-hospital"></i></div><div><div class="k-label">Yatak Sayısı (T/F)</div><div class="k-val" style="font-size:14px;">${h.yatakSayisi}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-door-open-fill"></i></div><div><div class="k-label">Poliklinik Oda</div><div class="k-val">${h.poliklinikOda}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-scissors"></i></div><div><div class="k-label">Ameliyathane Masa</div><div class="k-val">${h.ameliyathane}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-award-fill"></i></div><div><div class="k-label">Nitelikli Cerrahi (ABC)</div><div class="k-val" style="font-size:13px;">${h.nitelikliCerrahi}</div></div></div></div>
 
-                        <!-- Satır 2 -->
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="k-label">Yoğun Bakım (T/F)</div><div class="k-val" style="font-size:14px;">${h.yogunBakimYatak}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-activity"></i></div><div><div class="k-label">3. Seviye Erişkin YBÜ</div><div class="k-val" style="font-size:13px;">${h.yb3Seviye}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-calendar2-check-fill"></i></div><div><div class="k-label">Günlük Ort. Ameliyat</div><div class="k-val" style="font-size:14px;">${h.gunlukAmeliyat}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-speedometer2"></i></div><div><div class="k-label">Masa Başına Ameliyat</div><div class="k-val" style="font-size:13px;">${h.masaBasinaAmeliyat}</div></div></div></div>
 
-                        <!-- Satır 3 -->
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-bandaid-fill"></i></div><div><div class="k-label">Palyatif Yatak (T/F)</div><div class="k-val" style="font-size:14px;">${h.palyatif}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-pie-chart-fill"></i></div><div><div class="k-label">Yatak Doluluk Oranı</div><div class="k-val" style="font-size:15px;">${h.yatakDoluluk}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-lightning-charge-fill"></i></div><div><div class="k-label">Toplam Acil Başvuru</div><div class="k-val" style="font-size:14px;">${h.toplamAcil}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-hospital-fill"></i></div><div><div class="k-label">Acil Müşahede Yatak</div><div class="k-val" style="font-size:14px;">${h.acilMusahede}</div></div></div></div>
 
-                        <!-- Satır 4 -->
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-calendar2-week-fill"></i></div><div><div class="k-label">MHRS Muayenesi</div><div class="k-val" style="font-size:13px;">${h.poliklinikDagitim}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-person-check-fill"></i></div><div><div class="k-label">Oda Başına Hasta</div><div class="k-val" style="font-size:13px;">${h.odaBasinaHasta}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-radioactive"></i></div><div><div class="k-label">BT (Tomografi)</div><div class="k-val" style="font-size:12px;">${h.bt}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-magnet-fill"></i></div><div><div class="k-label">MR (Rezonans)</div><div class="k-val" style="font-size:12px;">${h.mr}</div></div></div></div>
 
-                        <!-- Satır 5 -->
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-droplet-fill"></i></div><div><div class="k-label">Diyaliz Cihaz</div><div class="k-val">${h.diyaliz}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-gender-female"></i></div><div><div class="k-label">Primer Sezaryen %</div><div class="k-val" style="font-size:14px;">${h.primerSezaryen}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-people-fill"></i></div><div><div class="k-label">Hemşire / Ebe</div><div class="k-val" style="font-size:13px;">${h.hemsireEbe}</div></div></div></div>
                         <div class="col-3"><div class="k-metric-card crimson-theme"><div class="k-icon-wrap"><i class="bi bi-clock-history"></i></div><div><div class="k-label">Günübirlik Ameliyat</div><div class="k-val" style="font-size:13px;">${h.gunubirlikCerrahi}</div></div></div></div>
                     </div>
 
-                    <!-- Özellikli Hizmetler Rozetleri -->
                     <div class="p-3 border rounded-3 bg-light shadow-sm">
                         <div class="d-flex align-items-center gap-2 mb-2">
                             <i class="bi bi-award-fill text-danger fs-5"></i>
@@ -9081,7 +9460,7 @@ const formatNumStr = (val) => {
             }
 
             kunyeLeafletMap = L.map('kunyeMap', { zoomControl: false }).setView([41.0082, 28.9784], 10.5);
-            
+
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap',
                 maxZoom: 19
@@ -9119,6 +9498,136 @@ window.kapatKunyeModal = function() {
 window.kunyeModalDisKlikKapat = function(e) {
     if (e.target.id === 'kunyeModal') kapatKunyeModal();
 };
+
+    // ---------- KHB-2 ÖZEL: DOĞRUDAN KLASÖR / SUNUM / DOKÜMAN POP-UP'I ----------
+    window.acKhb2SunumModal = function() {
+        const modalIcerik = document.getElementById('sunumModalIcerik');
+        const modalEl = document.getElementById('hastaneSunumModal');
+        const hamMetin = (khb2OzetVerisi?.sunumMetni || '').trim();
+
+        const driveEmbedUrlYap = (link) => {
+            if (!link) return '';
+            const folderMatch = link.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+            if (folderMatch && folderMatch[1]) {
+                return `https://drive.google.com/embeddedfolderview?id=${folderMatch[1]}#list`;
+            }
+            const match = link.match(/\/d\/([a-zA-Z0-9_-]+)/) || link.match(/id=([a-zA-Z0-9_-]+)/);
+            if (match && match[1]) {
+                return `https://drive.google.com/file/d/${match[1]}/preview`;
+            }
+            return link;
+        };
+
+        if (!hamMetin || hamMetin === '-' || hamMetin.toLowerCase() === 'yok') {
+            modalIcerik.innerHTML = `
+                <div class="text-center py-5">
+                    <div class="p-3 rounded-circle bg-warning-subtle text-warning d-inline-flex mb-3">
+                        <i class="bi bi-folder2-open" style="font-size: 40px;"></i>
+                    </div>
+                    <h5 class="fw-bold text-dark">KHB-2 — Sunum / Branş Sunumu / Dokümanlar</h5>
+                    <p class="text-muted small mb-4">Google Sheets'te <b>KHB-2</b> satırının <code>SUNUM LİNKLERİ</code> sütununa klasör linki eklenmemiş.</p>
+                    <button class="btn btn-sm btn-secondary px-4 py-2" style="border-radius:10px;" onclick="window.kapatSunumModal()">Kapat</button>
+                </div>
+            `;
+            modalEl.classList.add('active');
+            return;
+        }
+
+        const satirlar = hamMetin.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
+        const kaynaklar = [];
+
+        satirlar.forEach((satir, idx) => {
+            if (satir.includes('*')) {
+                const parts = satir.split('*').map(p => p.trim());
+                const rawUrl = parts[parts.length - 1];
+                const baslik = parts.slice(0, -1).join(' - ') || `${idx + 1}. Kaynak`;
+                kaynaklar.push({ baslik, rawUrl, embedUrl: driveEmbedUrlYap(rawUrl) });
+            } else if (satir.includes('http')) {
+                kaynaklar.push({
+                    baslik: satirlar.length === 1 ? 'Sunum / Branş Sunumu / Dokümanlar' : `${idx + 1}. Kaynak`,
+                    rawUrl: satir,
+                    embedUrl: driveEmbedUrlYap(satir)
+                });
+            }
+        });
+
+        window.oynatKhb2Tekil = function(baslikEnc, embedUrl, rawUrlEnc, cokluMu = false) {
+            const baslik = decodeURIComponent(baslikEnc);
+            const rawUrl = decodeURIComponent(rawUrlEnc);
+            const isFolder = embedUrl.includes('embeddedfolderview');
+
+            modalIcerik.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        ${cokluMu ? `
+                            <button class="btn btn-sm btn-outline-secondary px-3 py-1 fw-bold" style="border-radius:8px;" onclick="window.gosterKhb2Liste()">
+                                <i class="bi bi-arrow-left"></i> Geri
+                            </button>
+                        ` : `
+                            <div class="p-2 rounded-circle bg-primary-subtle text-primary border d-flex align-items-center justify-content-center" style="width:38px; height:38px;">
+                                <i class="bi bi-folder2-open"></i>
+                            </div>
+                        `}
+                        <div>
+                            <div class="fw-bold text-dark">KHB-2 — ${baslik}</div>
+                            <small class="text-muted">Klasörden istediğiniz sunumu veya dokümanı seçip açabilirsiniz</small>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="${rawUrl}" target="_blank" class="btn btn-sm btn-outline-primary fw-semibold" style="border-radius:8px;">
+                            <i class="bi bi-box-arrow-up-right me-1"></i> Google Drive'da Aç / İndir
+                        </a>
+                    </div>
+                </div>
+
+                <div style="width: 100%; height: 74vh; border-radius: 12px; overflow: hidden; background: ${isFolder ? '#ffffff' : '#000000'}; border: 1px solid #e2e8f0; box-shadow: 0 4px 14px rgba(0,0,0,0.12);">
+                    <iframe src="${embedUrl}" style="width: 100%; height: 100%; border: none;" allowfullscreen="true" mozallowfullscreen="true" webkitallowfullscreen="true"></iframe>
+                </div>
+            `;
+        };
+
+        window.gosterKhb2Liste = function() {
+            modalIcerik.innerHTML = `
+                <div class="d-flex align-items-center justify-content-between border-bottom pb-3 mb-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="p-2 rounded-circle bg-primary-subtle text-primary border d-flex align-items-center justify-content-center" style="width:45px; height:45px;">
+                            <i class="bi bi-folder2-open fs-5"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0 text-dark">KHB-2 — Sunum / Branş Sunumu / Dokümanlar</h5>
+                            <small class="text-muted">Klasör ve Dosya Arşivi (${kaynaklar.length} Kayıt)</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    ${kaynaklar.map(s => `
+                        <div class="col-md-6">
+                            <div class="p-3 border rounded-3 bg-light shadow-sm h-100 d-flex flex-column justify-content-between" style="border-radius:14px;">
+                                <div>
+                                    <span class="badge bg-primary-subtle text-primary mb-2">${s.embedUrl.includes('embeddedfolderview') ? 'Drive Klasörü' : 'Dosya / Sunum'}</span>
+                                    <h6 class="fw-bold text-dark mb-3">${s.baslik}</h6>
+                                </div>
+                                <button class="btn btn-sm btn-primary w-100 fw-bold py-2" style="border-radius:10px; background:#4f46e5;"
+                                    onclick="window.oynatKhb2Tekil('${encodeURIComponent(s.baslik)}', '${s.embedUrl}', '${encodeURIComponent(s.rawUrl)}', true)">
+                                    <i class="bi bi-folder2-open me-1"></i> Klasörü / Dosyayı Aç
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        };
+
+        if (kaynaklar.length === 1) {
+            const k = kaynaklar[0];
+            window.oynatKhb2Tekil(encodeURIComponent(k.baslik), k.embedUrl, encodeURIComponent(k.rawUrl), false);
+        } else {
+            window.gosterKhb2Liste();
+        }
+
+        modalEl.classList.add('active');
+    };
+
     // ---------- HASTANE SUNUM / BRİFİNG MOTORU ----------
     window.acHastaneSunumModal = function(id) {
         const h = hastaneKunyeListesi.find(item => item.id === id);
@@ -9128,9 +9637,12 @@ window.kunyeModalDisKlikKapat = function(e) {
         const modalIcerik = document.getElementById('sunumModalIcerik');
         const modalEl = document.getElementById('hastaneSunumModal');
 
-        // Drive Linkini Gömülü Önizleme Linkine Çevirici
         const driveEmbedUrlYap = (link) => {
             if (!link) return '';
+            const folderMatch = link.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+            if (folderMatch && folderMatch[1]) {
+                return `https://drive.google.com/embeddedfolderview?id=${folderMatch[1]}#list`;
+            }
             const match = link.match(/\/d\/([a-zA-Z0-9_-]+)/) || link.match(/id=([a-zA-Z0-9_-]+)/);
             if (match && match[1]) {
                 return `https://drive.google.com/file/d/${match[1]}/preview`;
@@ -9138,7 +9650,6 @@ window.kunyeModalDisKlikKapat = function(e) {
             return link;
         };
 
-        // Eğer sunum eklenmemişse
         if (!hamMetin || hamMetin === '-' || hamMetin.toLowerCase() === 'yok') {
             modalIcerik.innerHTML = `
                 <div class="text-center py-5">
@@ -9154,7 +9665,6 @@ window.kunyeModalDisKlikKapat = function(e) {
             return;
         }
 
-        // Satırları ayrıştır (Alt alta ya da virgüllü sunumları al)
         const satirlar = hamMetin.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
         const sunumlar = [];
 
@@ -9173,7 +9683,6 @@ window.kunyeModalDisKlikKapat = function(e) {
             }
         });
 
-        // 1. AŞAMA: Sunum Seçim Ekranı
         window.gosterSunumSecimMenusu = function() {
             let html = `
                 <div class="d-flex align-items-center justify-content-between border-bottom pb-3 mb-4">
@@ -9212,7 +9721,6 @@ window.kunyeModalDisKlikKapat = function(e) {
             modalIcerik.innerHTML = html;
         };
 
-        // 2. AŞAMA: Sinematik Slayt Oynatıcı
         window.oynatSunum = function(baslikEnc, embedUrl) {
             const baslik = decodeURIComponent(baslikEnc);
             modalIcerik.innerHTML = `
@@ -9236,7 +9744,6 @@ window.kunyeModalDisKlikKapat = function(e) {
             `;
         };
 
-        // Menüyü başlat ve modalı aç
         window.gosterSunumSecimMenusu();
         modalEl.classList.add('active');
     };
