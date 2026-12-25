@@ -3378,7 +3378,7 @@ window.acBhHucreProjeksiyon = function(cellKey) {
         3:  { unit: 'yeşil alan dışı acil muayene', type: 'bh3', formul: 'GD = ((A - B) / C) × 100 ≤ TR Ort.' },
         4:  { unit: 'MHRS randevulu muayene', type: 'fixed_pct', steps: [{p:1,v:40},{p:2,v:50},{p:3,v:70}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %70)' },
         5:  { unit: 'uzman poliklinik muayenesi', type: 'bh5', formul: 'GD = (A / B) / 22 ≥ TR Ort.' },
-        6:  { unit: 'normal doğum', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        6:  { unit: 'normal doğum', unitB: 'Hekim Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
         7:  { unit: 'laboratuvar tetkiki', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         8:  { unit: 'primer sezaryen', type: 'bh8', formul: 'GD = (A / B) × 100 (≤ TR: 4p, ≤ TR×1.15: 2p, ≤ TR×1.30: 1p)' },
         9:  { unit: 'toplam sezaryen', type: 'bh9', formul: 'GD = ((A - B) / B) × 100 ≤ TR Ort.' },
@@ -3388,13 +3388,13 @@ window.acBhHucreProjeksiyon = function(cellKey) {
         13: { unit: 'zamanında veri bileşeni', type: 'fixed_pct', steps: [{p:2,v:98}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %98)' },
         14: { unit: '10 günden uzun YB yatışı', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         15: { unit: '15 günden uzun YB yatışı', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
-        16: { unit: 'servis yatışı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
-        17: { unit: 'yoğun bakım yatışı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
-        18: { unit: 'A-B-C grubu ameliyat', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
-        19: { unit: 'A-B-C ameliyat katsayı puanı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
-        20: { unit: 'A-B-C ameliyat puanı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        16: { unit: 'servis yatışı', unitB: 'Yatak Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        17: { unit: 'yoğun bakım yatışı', unitB: 'YB Yatağı Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        18: { unit: 'A-B-C grubu ameliyat', unitB: 'Hekim Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        19: { unit: 'A-B-C ameliyat katsayı puanı', unitB: 'Hekim Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        20: { unit: 'A-B-C ameliyat puanı', unitB: 'Masa Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
         21: { unit: '10 günü geçen patoloji sonucu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
-        22: { unit: 'cihaz çekimi', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        22: { unit: 'cihaz çekimi', unitB: 'Cihaz Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
         23: { unit: 'aktif cihaz', type: 'pct_pos', formul: 'GD = (A / B) × 100 ≥ TR Ort.' },
         24: { unit: '3 günü geçen BT randevusu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         25: { unit: 'raporlama günü (BT)', type: 'floor_neg', floor: 3, formul: 'GD = A / B ≤ max(TR Ort., 3 gün)' },
@@ -3402,14 +3402,14 @@ window.acBhHucreProjeksiyon = function(cellKey) {
         27: { unit: 'raporlama günü (MR)', type: 'floor_neg', floor: 3, formul: 'GD = A / B ≤ max(TR Ort., 3 gün)' },
         28: { unit: '10 günü geçen USG randevusu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         29: { unit: 'Eğitim AHB birimi', type: 'fixed_ratio', steps: [{p:1,v:0.25},{p:2,v:0.50}], formul: 'GD = A / B (Tam Puan Barajı: ≥ 0,50)' },
-        30: { unit: 'TL enerji/su/yakacak gideri', type: 'ratio_neg', formul: 'GD = A / B ≤ TR Ort.' },
+        30: { unit: 'TL enerji/su/yakacak gideri', unitB: 'm² Başına', type: 'ratio_neg', formul: 'GD = A / B ≤ TR Ort.' },
         31: { unit: 'zamanında girilen cetvel', type: 'pct_pos', formul: 'GD = (A / B) × 100 ≥ TR Ort.' },
         32: { unit: 'TL 60 günü geçen stok', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         33: { unit: 'muhasebeleştirme günü', type: 'floor_neg', floor: 10, formul: 'GD = A / B ≤ max(TR Ort., 10 gün)' },
         34: { unit: 'TL nöbet+icap ücreti', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         35: { unit: 'TL ilaç/tıbbi malzeme gideri', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
-        36: { unit: 'A-B-C grubu ameliyat', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
-        37: { unit: 'dakika acil bekleme süresi', type: 'ratio_neg', formul: 'GD = A / B ≤ TR Ort.' },
+        36: { unit: 'A-B-C grubu ameliyat', unitB: 'Masa Başına', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        37: { unit: 'dakika acil bekleme süresi', unitB: 'Başvuru Başına', type: 'ratio_neg', formul: 'GD = A / B ≤ TR Ort.' },
         38: { unit: 'antibiyotik ilaç kalemi', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
         39: { unit: 'temiz veri bileşeni', type: 'fixed_pct', steps: [{p:1,v:75},{p:2,v:90}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %90)' }
     };
@@ -3531,12 +3531,13 @@ window.acBhHucreProjeksiyon = function(cellKey) {
         const hedefA = TR * B;
         const fark = isPos ? Math.max(0, hedefA - A) : Math.max(0, A - hedefA);
         const birimBasiFark = B > 0 ? (fark / B) : 0;
+        const birimEtiketi = meta.unitB || 'Birim Başına';
         onerilenDelta = isPos ? Math.ceil(fark) : -Math.ceil(fark);
         receteHtml = isPos
             ? `<div class="fs-6"><b class="text-primary">+${fmtNum(fark)}</b> ${meta.unit} daha olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
-               <div class="mt-1"><span class="badge bg-primary-subtle text-primary border px-2 py-1">Birim (B) Başına: <b>+${birimBasiFark.toFixed(2)}</b></span> <small class="text-muted ms-1">Hedef A: ≥ <b>${fmtNum(hedefA)}</b></small></div>`
+               <div class="mt-1"><span class="badge bg-primary-subtle text-primary border px-2 py-1">${birimEtiketi}: <b>+${birimBasiFark.toFixed(2)}</b></span> <small class="text-muted ms-1">Hedef A: ≥ <b>${fmtNum(hedefA)}</b></small></div>`
             : `<div class="fs-6"><b class="text-danger">-${fmtNum(fark)}</b> ${meta.unit} daha az olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
-               <div class="mt-1"><span class="badge bg-danger-subtle text-danger border px-2 py-1">Birim (B) Başına: <b>-${birimBasiFark.toFixed(2)}</b></span> <small class="text-muted ms-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></small></div>`;
+               <div class="mt-1"><span class="badge bg-danger-subtle text-danger border px-2 py-1">${birimEtiketi}: <b>-${birimBasiFark.toFixed(2)}</b></span> <small class="text-muted ms-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></small></div>`;
     }
 
     document.getElementById('modalBaslik').innerHTML = `🎯 ${r.kod} - ${r.ad} <span class="badge bg-primary ms-1">${formatDonemAdi(r.donem)}</span>`;
