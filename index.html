@@ -814,6 +814,17 @@
 #karsilastirmaTablo tbody tr.table-light td:first-child {
     background-color: #f8f9fa;
 }
+        .kars-proj-badge {
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.kars-proj-badge:hover {
+    transform: scale(1.06);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+}
     </style>
 </head>
 <body>
@@ -3180,7 +3191,11 @@ window.donemselKarsilastir = async function() {
         toplamlar[d] = data || { toplam_puan: '-', rol_ortalamasi: '-' };
     }
     
-    const { data: tumGostergeler } = await _supabase.from('performans').select('id, gosterge_kodu, gosterge_adi, gosterge_yonu, donem, gd, tr_ort, puan, gp, kurum_tipi').eq('kurum_adi', kurum).in('donem', seciliDonemler);
+    const { data: tumGostergeler } = await _supabase
+        .from('performans')
+        .select('id, yil, gosterge_kodu, gosterge_adi, gosterge_yonu, donem, a_degeri, b_degeri, gd, tr_ort, puan, gp, muafiyet, kurum_tipi')
+        .eq('kurum_adi', kurum)
+        .in('donem', seciliDonemler);
     const gostergeMap = new Map();
     tumGostergeler?.forEach(g => { 
         if(!gostergeMap.has(g.gosterge_kodu)) {
@@ -3208,14 +3223,25 @@ window.donemselKarsilastir = async function() {
     const gostergeler = Array.from(gostergeMap.values()).sort((a,b)=> (parseInt(a.kod.split('-')[2]) || 0) - (parseInt(b.kod.split('-')[2]) || 0));
     
     const gostergeDegerler = {};
-    tumGostergeler?.forEach(g => { 
-        gostergeDegerler[`${g.gosterge_kodu}_${g.donem}`] = { 
-            gd: g.gd, 
+    (tumGostergeler || []).sort((a, b) => (a.yil || 0) - (b.yil || 0)).forEach(g => {
+        gostergeDegerler[`${g.gosterge_kodu}_${g.donem}`] = {
+            id: g.id,
+            yil: g.yil,
+            donem: g.donem,
+            kod: g.gosterge_kodu,
+            ad: g.gosterge_adi,
+            yon: g.gosterge_yonu,
+            kurumTipi: g.kurum_tipi,
+            a_degeri: g.a_degeri,
+            b_degeri: g.b_degeri,
+            gd: g.gd,
             tr_ort: g.tr_ort,
             puan: g.puan,
-            gp: g.gp
-        }; 
+            gp: g.gp,
+            muafiyet: g.muafiyet
+        };
     });
+    window._karsHucreMap = gostergeDegerler;
     
     // Bilgilendirme rozeti
     let filtreBilgiHtml = '';
@@ -3283,17 +3309,22 @@ window.donemselKarsilastir = async function() {
                     puanBadge = `<div class="mt-1"><span class="badge" style="background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1; font-size:10px; font-weight:600;">- / -</span></div>`;
                 } else {
                     const pVal = parseFloat(val.puan);
-                    const gpVal = (val.gp !== null && val.gp !== undefined) ? parseFloat(val.gp) : null;
-                    const gpText = val.gp ?? '-';
+            const gpVal = (val.gp !== null && val.gp !== undefined) ? parseFloat(val.gp) : null;
+            const gpText = val.gp ?? '-';
 
-                    if (!isNaN(pVal) && pVal === 0) {
-                        puanBadge = `<div class="mt-1"><span class="badge" style="background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; font-size:10px; font-weight:700;">0 / ${gpText} Puan</span></div>`;
-                    } else if (gpVal !== null && !isNaN(gpVal) && pVal >= gpVal) {
-                        puanBadge = `<div class="mt-1"><span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:10px; font-weight:700;">${val.puan} / ${gpText} Puan</span></div>`;
-                    } else {
-                        puanBadge = `<div class="mt-1"><span class="badge" style="background:#e0e7ff; color:#4338ca; border:1px solid #c7d2fe; font-size:10px; font-weight:700;">${val.puan} / ${gpText} Puan</span></div>`;
-                    }
-                }
+            const isBhEksik = g.kod && g.kod.toUpperCase().startsWith('SYPG-BH-') && val.muafiyet != 1 && !isNaN(pVal) && gpVal !== null && !isNaN(gpVal) && pVal < gpVal;
+            const clickAttr = isBhEksik ? `onclick="window.acBhHucreProjeksiyon('${g.kod}_${d}')" title="Tam puan için ne yapılmalıydı? Tıklayın"` : '';
+            const badgeCls = isBhEksik ? 'badge kars-proj-badge' : 'badge';
+            const bulbIcon = isBhEksik ? '<i class="bi bi-lightbulb-fill"></i>' : '';
+
+            if (!isNaN(pVal) && pVal === 0) {
+                puanBadge = `<div class="mt-1"><span class="${badgeCls}" ${clickAttr} style="background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; font-size:10px; font-weight:700;">0 / ${gpText} Puan ${bulbIcon}</span></div>`;
+            } else if (gpVal !== null && !isNaN(gpVal) && pVal >= gpVal) {
+                puanBadge = `<div class="mt-1"><span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:10px; font-weight:700;">${val.puan} / ${gpText} Puan</span></div>`;
+            } else {
+                puanBadge = `<div class="mt-1"><span class="${badgeCls}" ${clickAttr} style="background:#e0e7ff; color:#4338ca; border:1px solid #c7d2fe; font-size:10px; font-weight:700;">${val.puan} / ${gpText} Puan ${bulbIcon}</span></div>`;
+            }
+        }
                 html += `<td class="text-center align-middle ${isLatestCol ? 'bg-light-subtle' : ''}">
                     <div><b>${val.gd}</b> <span class="text-muted small">/ ${val.tr_ort ?? '-'}</span></div>
                     ${puanBadge}
@@ -3334,7 +3365,246 @@ window.donemselKarsilastir = async function() {
         }
     }, 100);
 };
+window.acBhHucreProjeksiyon = function(cellKey) {
+    const r = window._karsHucreMap?.[cellKey];
+    if (!r) return;
 
+    const kod = (r.kod || '').trim().toUpperCase();
+    const num = parseInt(kod.split('-')[2], 10);
+
+    const BH_META = {
+        1:  { unit: 'anket puanı', type: 'fixed_ratio', steps: [{p:1,v:50},{p:2,v:60},{p:3,v:70}], formul: 'GD = A / B (Kılavuz Tam Puan Barajı: ≥ 70)' },
+        2:  { unit: 'anket puanı', type: 'fixed_ratio', steps: [{p:1,v:50},{p:2,v:60},{p:3,v:70}], formul: 'GD = A / B (Kılavuz Tam Puan Barajı: ≥ 70)' },
+        3:  { unit: 'yeşil alan dışı acil muayene', type: 'bh3', formul: 'GD = ((A - B) / C) × 100 ≤ TR Ort.' },
+        4:  { unit: 'MHRS randevulu muayene', type: 'fixed_pct', steps: [{p:1,v:40},{p:2,v:50},{p:3,v:70}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %70)' },
+        5:  { unit: 'uzman poliklinik muayenesi', type: 'bh5', formul: 'GD = (A / B) / 22 ≥ TR Ort.' },
+        6:  { unit: 'normal doğum', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        7:  { unit: 'laboratuvar tetkiki', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        8:  { unit: 'primer sezaryen', type: 'bh8', formul: 'GD = (A / B) × 100 (≤ TR: 4p, ≤ TR×1.15: 2p, ≤ TR×1.30: 1p)' },
+        9:  { unit: 'toplam sezaryen', type: 'bh9', formul: 'GD = ((A - B) / B) × 100 ≤ TR Ort.' },
+        10: { unit: 'reçete', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        11: { unit: 'antibiyotik içeren reçete', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        12: { unit: 'e-reçete', type: 'fixed_pct', steps: [{p:1,v:85},{p:2,v:95}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %95)' },
+        13: { unit: 'zamanında veri bileşeni', type: 'fixed_pct', steps: [{p:2,v:98}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %98)' },
+        14: { unit: '10 günden uzun YB yatışı', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        15: { unit: '15 günden uzun YB yatışı', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        16: { unit: 'servis yatışı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        17: { unit: 'yoğun bakım yatışı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        18: { unit: 'A-B-C grubu ameliyat', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        19: { unit: 'A-B-C ameliyat katsayı puanı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        20: { unit: 'A-B-C ameliyat puanı', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        21: { unit: '10 günü geçen patoloji sonucu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        22: { unit: 'cihaz çekimi', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        23: { unit: 'aktif cihaz', type: 'pct_pos', formul: 'GD = (A / B) × 100 ≥ TR Ort.' },
+        24: { unit: '3 günü geçen BT randevusu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        25: { unit: 'raporlama günü (BT)', type: 'floor_neg', floor: 3, formul: 'GD = A / B ≤ max(TR Ort., 3 gün)' },
+        26: { unit: '7 günü geçen MR randevusu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        27: { unit: 'raporlama günü (MR)', type: 'floor_neg', floor: 3, formul: 'GD = A / B ≤ max(TR Ort., 3 gün)' },
+        28: { unit: '10 günü geçen USG randevusu', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        29: { unit: 'Eğitim AHB birimi', type: 'fixed_ratio', steps: [{p:1,v:0.25},{p:2,v:0.50}], formul: 'GD = A / B (Tam Puan Barajı: ≥ 0,50)' },
+        30: { unit: 'TL enerji/su/yakacak gideri', type: 'ratio_neg', formul: 'GD = A / B ≤ TR Ort.' },
+        31: { unit: 'zamanında girilen cetvel', type: 'pct_pos', formul: 'GD = (A / B) × 100 ≥ TR Ort.' },
+        32: { unit: 'TL 60 günü geçen stok', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        33: { unit: 'muhasebeleştirme günü', type: 'floor_neg', floor: 10, formul: 'GD = A / B ≤ max(TR Ort., 10 gün)' },
+        34: { unit: 'TL nöbet+icap ücreti', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        35: { unit: 'TL ilaç/tıbbi malzeme gideri', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        36: { unit: 'A-B-C grubu ameliyat', type: 'ratio_pos', formul: 'GD = A / B ≥ TR Ort.' },
+        37: { unit: 'dakika acil bekleme süresi', type: 'ratio_neg', formul: 'GD = A / B ≤ TR Ort.' },
+        38: { unit: 'antibiyotik ilaç kalemi', type: 'pct_neg', formul: 'GD = (A / B) × 100 ≤ TR Ort.' },
+        39: { unit: 'temiz veri bileşeni', type: 'fixed_pct', steps: [{p:1,v:75},{p:2,v:90}], formul: 'GD = (A / B) × 100 (Tam Puan Barajı: ≥ %90)' }
+    };
+
+    const meta = BH_META[num];
+    const A = parseFloat(r.a_degeri);
+    const B = parseFloat(r.b_degeri);
+    const GD = parseFloat(r.gd);
+    const TR = parseFloat(r.tr_ort);
+    const puan = parseFloat(r.puan) || 0;
+    const gp = parseFloat(r.gp) || 0;
+
+    const fmtNum = (n) => {
+        if (n === null || n === undefined || isNaN(n)) return '-';
+        return Math.abs(n) >= 100 ? Math.round(n).toLocaleString('tr-TR') : Number(n.toFixed(2)).toLocaleString('tr-TR');
+    };
+
+    let hedefLabel = !isNaN(TR) ? `TR Ort: ${TR}` : '-';
+    let receteHtml = '';
+    let onerilenDelta = 0;
+    let derivedC = 0;
+
+    if (!meta || isNaN(A)) {
+        receteHtml = `<div class="alert alert-warning small mb-0">Bu kriter için A/B parametre verisi bulunmadığından projeksiyon hesaplanamadı.</div>`;
+    } else if (meta.type === 'fixed_pct' || meta.type === 'fixed_ratio') {
+        const isPct = meta.type === 'fixed_pct';
+        const topStep = meta.steps[meta.steps.length - 1];
+        const nextStep = meta.steps.find(s => s.p > puan) || topStep;
+        hedefLabel = `Kılavuz Barajı: ≥ ${isPct ? '%' : ''}${topStep.v}`;
+
+        if (!B || isNaN(B)) {
+            receteHtml = `<div class="alert alert-warning small mb-0">B parametresi eksik/0 olduğu için hesaplanamadı.</div>`;
+        } else {
+            const calcHedefA = (v) => isPct ? (v / 100) * B : v * B;
+            const topHedefA = calcHedefA(topStep.v);
+            const topFark = Math.max(0, topHedefA - A);
+            onerilenDelta = Math.ceil(topFark);
+
+            let kademeBilgi = '';
+            if (nextStep.v !== topStep.v) {
+                const nextFark = Math.max(0, calcHedefA(nextStep.v) - A);
+                kademeBilgi = `<div class="mb-2"><span class="badge bg-info-subtle text-primary border me-1">Bir Üst Kademe (${nextStep.p} Puan için ≥ ${isPct?'%':''}${nextStep.v})</span> <b>+${fmtNum(nextFark)}</b> ${meta.unit} daha gerekli.</div>`;
+            }
+            receteHtml = `
+                ${kademeBilgi}
+                <div class="fs-6"><span class="badge bg-success me-1">Tam Puan (${topStep.p} Puan için ≥ ${isPct?'%':''}${topStep.v})</span> <b>+${fmtNum(topFark)}</b> ${meta.unit} daha yapılsaydı tam puan alınırdı.</div>
+                <div class="text-muted small mt-1">Gereken Hedef A Değeri: <b>${fmtNum(topHedefA)}</b> (Mevcut: ${fmtNum(A)})</div>
+            `;
+        }
+    } else if (meta.type === 'bh5') {
+        hedefLabel = `TR Ort: ≥ ${TR}`;
+        const hedefA = TR * 22 * B;
+        const ek = Math.max(0, hedefA - A);
+        onerilenDelta = Math.ceil(ek);
+        receteHtml = `
+            <div class="fs-6"><b class="text-primary">+${fmtNum(ek)}</b> ${meta.unit} daha yapılsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
+            <div class="text-muted small mt-1">Hesap: (${TR} × 22 gün × ${fmtNum(B)}) - ${fmtNum(A)} | Hedef A: <b>${fmtNum(hedefA)}</b></div>
+        `;
+    } else if (meta.type === 'bh3') {
+        hedefLabel = `TR Ort: ≤ %${TR}`;
+        derivedC = GD > 0 ? ((A - B) * 100) / GD : 0;
+        const hedefFark = (TR / 100) * derivedC;
+        const azalt = Math.max(0, (A - B) - hedefFark);
+        onerilenDelta = -Math.ceil(azalt);
+        receteHtml = `
+            <div class="fs-6"><b class="text-danger">-${fmtNum(azalt)}</b> ${meta.unit} azaltılsaydı (veya yeşil alana yönlendirilseydi) <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
+            <div class="text-muted small mt-1">Türetilen Toplam Muayene (C) ≈ <b>${fmtNum(derivedC)}</b> | Hedef (A-B): <b>${fmtNum(hedefFark)}</b></div>
+        `;
+    } else if (meta.type === 'bh8') {
+        hedefLabel = `TR Ort: ≤ %${TR}`;
+        const s1 = TR * 1.30, s2 = TR * 1.15, s4 = TR;
+        const f1 = Math.max(0, A - (s1 / 100) * B);
+        const f2 = Math.max(0, A - (s2 / 100) * B);
+        const f4 = Math.max(0, A - (s4 / 100) * B);
+        onerilenDelta = -Math.ceil(f4);
+        receteHtml = `
+            ${puan < 1 ? `<div class="mb-1"><span class="badge bg-warning text-dark me-1">1 Puan (≤ %${s1.toFixed(2)})</span> için <b>-${fmtNum(f1)}</b> ${meta.unit}</div>` : ''}
+            ${puan < 2 ? `<div class="mb-1"><span class="badge bg-info text-dark me-1">2 Puan (≤ %${s2.toFixed(2)})</span> için <b>-${fmtNum(f2)}</b> ${meta.unit}</div>` : ''}
+            <div class="fs-6"><span class="badge bg-success me-1">Tam 4 Puan (≤ %${s4.toFixed(2)})</span> için <b>-${fmtNum(f4)}</b> ${meta.unit} daha az yapılmalıydı.</div>
+            <div class="text-muted small mt-1">Hedef A: ≤ <b>${fmtNum((s4 / 100) * B)}</b> (Mevcut: ${fmtNum(A)})</div>
+        `;
+    } else if (meta.type === 'bh9') {
+        hedefLabel = `TR Ort: ≤ %${TR}`;
+        const hedefA = B * (1 + TR / 100);
+        const azalt = Math.max(0, A - hedefA);
+        onerilenDelta = -Math.ceil(azalt);
+        receteHtml = `
+            <div class="fs-6"><b class="text-danger">-${fmtNum(azalt)}</b> ${meta.unit} daha az yapılsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
+            <div class="text-muted small mt-1">Referans B (${fmtNum(B)}) için Hedef A: ≤ <b>${fmtNum(hedefA)}</b></div>
+        `;
+    } else if (meta.type === 'floor_neg') {
+        const esik = Math.max(TR || 0, meta.floor);
+        hedefLabel = `Hedef: ≤ ${esik} gün (max(TR, ${meta.floor}))`;
+        const hedefA = esik * B;
+        const azalt = Math.max(0, A - hedefA);
+        onerilenDelta = -Math.ceil(azalt);
+        receteHtml = `
+            <div class="fs-6"><b class="text-danger">-${fmtNum(azalt)}</b> ${meta.unit} azaltılsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
+            <div class="text-muted small mt-1">İşlem başına ortalama <b>${Math.max(0, GD - esik).toFixed(2)} gün</b> hızlanma gerekir (Hedef A: ≤ <b>${fmtNum(hedefA)}</b>)</div>
+        `;
+    } else if (meta.type === 'pct_pos' || meta.type === 'pct_neg') {
+        const isPos = meta.type === 'pct_pos';
+        hedefLabel = `TR Ort: ${isPos ? '≥' : '≤'} %${TR}`;
+        const hedefA = (TR / 100) * B;
+        const fark = isPos ? Math.max(0, hedefA - A) : Math.max(0, A - hedefA);
+        onerilenDelta = isPos ? Math.ceil(fark) : -Math.ceil(fark);
+        receteHtml = isPos
+            ? `<div class="fs-6"><b class="text-primary">+${fmtNum(fark)}</b> ${meta.unit} daha olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≥ <b>${fmtNum(hedefA)}</b></div>`
+            : `<div class="fs-6"><b class="text-danger">-${fmtNum(fark)}</b> ${meta.unit} daha az olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></div>`;
+    } else if (meta.type === 'ratio_pos' || meta.type === 'ratio_neg') {
+        const isPos = meta.type === 'ratio_pos';
+        hedefLabel = `TR Ort: ${isPos ? '≥' : '≤'} ${TR}`;
+        const hedefA = TR * B;
+        const fark = isPos ? Math.max(0, hedefA - A) : Math.max(0, A - hedefA);
+        onerilenDelta = isPos ? Math.ceil(fark) : -Math.ceil(fark);
+        receteHtml = isPos
+            ? `<div class="fs-6"><b class="text-primary">+${fmtNum(fark)}</b> ${meta.unit} daha olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≥ <b>${fmtNum(hedefA)}</b></div>`
+            : `<div class="fs-6"><b class="text-danger">-${fmtNum(fark)}</b> ${meta.unit} daha az olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></div>`;
+    }
+
+    document.getElementById('modalBaslik').innerHTML = `🎯 ${r.kod} - ${r.ad} <span class="badge bg-primary ms-1">${formatDonemAdi(r.donem)}</span>`;
+
+    const simBlock = (meta && !isNaN(A) && B > 0) ? `
+        <div class="p-3 border rounded bg-light mt-3" style="border-radius:12px;">
+            <div class="fw-bold small text-secondary mb-2"><i class="bi bi-sliders"></i> Canlı "Ne Olurdu?" Senaryo Testi</div>
+            <div class="row g-2 align-items-center">
+                <div class="col-7">
+                    <label class="small text-muted mb-1">${meta.type === 'bh3' ? '(A - B) Değişimi:' : 'A Değerine Eklenecek / Çıkarılacak:'}</label>
+                    <input type="number" id="bhSimDeltaInput" class="form-control form-control-sm fw-bold" value="${onerilenDelta}" oninput="window.hesaplaBhCanliSenaryo()">
+                </div>
+                <div class="col-5 text-end pt-3">
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="document.getElementById('bhSimDeltaInput').value=${onerilenDelta}; window.hesaplaBhCanliSenaryo();">Tam Puan Hedefi</button>
+                </div>
+            </div>
+            <div id="bhSimSonuc" class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small"></div>
+        </div>
+    ` : '';
+
+    document.getElementById('modalIcerik').innerHTML = `
+        <div class="row g-2 mb-3 text-center">
+            <div class="col-3"><div class="p-2 border rounded bg-light"><div class="text-muted" style="font-size:10px;">A DEĞERİ</div><div class="fw-bold">${fmtNum(A)}</div></div></div>
+            <div class="col-3"><div class="p-2 border rounded bg-light"><div class="text-muted" style="font-size:10px;">B DEĞERİ</div><div class="fw-bold">${fmtNum(B)}</div></div></div>
+            <div class="col-3"><div class="p-2 border rounded bg-light"><div class="text-muted" style="font-size:10px;">MEVCUT GD</div><div class="fw-bold text-primary">${r.gd ?? '-'}</div></div></div>
+            <div class="col-3"><div class="p-2 border rounded bg-light"><div class="text-muted" style="font-size:10px;">ALINAN PUAN</div><div class="fw-bold text-danger">${puan} / ${gp}</div></div></div>
+        </div>
+        <div class="p-3 border rounded mb-2" style="background:#f0fdf4; border-color:#bbf7d0 !important; border-radius:12px;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-bold text-success small"><i class="bi bi-calculator-fill me-1"></i> Puan Kurtarma Projeksiyonu</span>
+                <span class="badge bg-white text-dark border">${hedefLabel}</span>
+            </div>
+            ${receteHtml}
+            <div class="text-muted mt-2 pt-2 border-top" style="font-size:11px;"><b>Formül:</b> ${meta?.formul || '-'}</div>
+        </div>
+        ${simBlock}
+    `;
+
+    window.hesaplaBhCanliSenaryo = function() {
+        const delta = parseFloat(document.getElementById('bhSimDeltaInput')?.value) || 0;
+        const out = document.getElementById('bhSimSonuc');
+        if (!out || !meta) return;
+
+        let yeniGD = 0;
+        if (meta.type === 'bh5') yeniGD = ((A + delta) / B) / 22;
+        else if (meta.type === 'bh3') yeniGD = derivedC > 0 ? (((A - B) + delta) / derivedC) * 100 : 0;
+        else if (meta.type === 'bh9') yeniGD = (((A + delta) - B) / B) * 100;
+        else if (meta.type === 'fixed_pct' || meta.type === 'pct_pos' || meta.type === 'pct_neg' || meta.type === 'bh8') yeniGD = ((A + delta) / B) * 100;
+        else yeniGD = (A + delta) / B;
+
+        let yeniPuan = 0;
+        if (meta.type === 'fixed_pct' || meta.type === 'fixed_ratio') {
+            for (const s of meta.steps) { if (yeniGD >= s.v) yeniPuan = s.p; }
+        } else if (meta.type === 'bh8') {
+            if (yeniGD <= TR) yeniPuan = 4;
+            else if (yeniGD <= TR * 1.15) yeniPuan = 2;
+            else if (yeniGD <= TR * 1.30) yeniPuan = 1;
+        } else if (meta.type === 'floor_neg') {
+            yeniPuan = yeniGD <= Math.max(TR || 0, meta.floor) ? gp : 0;
+        } else if (r.yon === 'Pozitif') {
+            yeniPuan = yeniGD >= TR ? gp : 0;
+        } else {
+            yeniPuan = yeniGD <= TR ? gp : 0;
+        }
+
+        const basarili = yeniPuan >= gp;
+        out.innerHTML = `
+            <span>Simüle GD: <b class="fs-6 text-dark">${yeniGD.toFixed(2)}</b></span>
+            <span class="badge ${basarili ? 'bg-success' : (yeniPuan > puan ? 'bg-primary' : 'bg-danger')} fs-6">
+                Yeni Puan: ${yeniPuan} / ${gp} ${basarili ? '✅' : ''}
+            </span>
+        `;
+    };
+
+    if (meta && !isNaN(A) && B > 0) window.hesaplaBhCanliSenaryo();
+    document.getElementById('gostergeModal').classList.add('active');
+};
     // ---------- GOOGLE E-TABLO CANLI VERI VE ANALIZ ENTEGRASYONU ----------
     async function initETabloDashboard() {
         showLoading('eTabloDashboardContent', 'Google E-Tablo verileri canlı olarak çekiliyor ve formüllerle işleniyor, lütfen bekleyiniz...');
