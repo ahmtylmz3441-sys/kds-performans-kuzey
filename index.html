@@ -3460,13 +3460,19 @@ window.acBhHucreProjeksiyon = function(cellKey) {
             `;
         }
     } else if (meta.type === 'bh5') {
-        hedefLabel = `TR Ort: ≥ ${TR}`;
+        hedefTxt = `TR Ort: ≥ ${TR}`;
         const hedefA = TR * 22 * B;
         const ek = Math.max(0, hedefA - A);
+        const hekimBasiAylik = B > 0 ? (ek / B) : 0;
+        const hekimBasiGunluk = B > 0 ? (ek / (B * 22)) : 0;
         onerilenDelta = Math.ceil(ek);
         receteHtml = `
             <div class="fs-6"><b class="text-primary">+${fmtNum(ek)}</b> ${meta.unit} daha yapılsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
-            <div class="text-muted small mt-1">Hesap: (${TR} × 22 gün × ${fmtNum(B)}) - ${fmtNum(A)} | Hedef A: <b>${fmtNum(hedefA)}</b></div>
+            <div class="mt-2 d-flex flex-wrap gap-2">
+                <span class="badge bg-primary-subtle text-primary border px-2 py-1">👨‍⚕️ Hekim Başına Aylık: <b>+${hekimBasiAylik.toFixed(1)}</b> muayene</span>
+                <span class="badge bg-info-subtle text-dark border px-2 py-1">📅 Hekim Başına Günlük: <b>+${hekimBasiGunluk.toFixed(2)}</b> muayene</span>
+            </div>
+            <div class="text-muted small mt-2">Hesap: (${TR} × 22 gün × ${fmtNum(B)}) - ${fmtNum(A)} | Hedef A: <b>${fmtNum(hedefA)}</b></div>
         `;
     } else if (meta.type === 'bh3') {
         hedefLabel = `TR Ort: ≤ %${TR}`;
@@ -3521,13 +3527,16 @@ window.acBhHucreProjeksiyon = function(cellKey) {
             : `<div class="fs-6"><b class="text-danger">-${fmtNum(fark)}</b> ${meta.unit} daha az olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></div>`;
     } else if (meta.type === 'ratio_pos' || meta.type === 'ratio_neg') {
         const isPos = meta.type === 'ratio_pos';
-        hedefLabel = `TR Ort: ${isPos ? '≥' : '≤'} ${TR}`;
+        hedefTxt = `TR Ort: ${isPos ? '≥' : '≤'} ${TR}`;
         const hedefA = TR * B;
         const fark = isPos ? Math.max(0, hedefA - A) : Math.max(0, A - hedefA);
+        const birimBasiFark = B > 0 ? (fark / B) : 0;
         onerilenDelta = isPos ? Math.ceil(fark) : -Math.ceil(fark);
         receteHtml = isPos
-            ? `<div class="fs-6"><b class="text-primary">+${fmtNum(fark)}</b> ${meta.unit} daha olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≥ <b>${fmtNum(hedefA)}</b></div>`
-            : `<div class="fs-6"><b class="text-danger">-${fmtNum(fark)}</b> ${meta.unit} daha az olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div><div class="text-muted small mt-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></div>`;
+            ? `<div class="fs-6"><b class="text-primary">+${fmtNum(fark)}</b> ${meta.unit} daha olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
+               <div class="mt-1"><span class="badge bg-primary-subtle text-primary border px-2 py-1">Birim (B) Başına: <b>+${birimBasiFark.toFixed(2)}</b></span> <small class="text-muted ms-1">Hedef A: ≥ <b>${fmtNum(hedefA)}</b></small></div>`
+            : `<div class="fs-6"><b class="text-danger">-${fmtNum(fark)}</b> ${meta.unit} daha az olsaydı <b>${gp} / ${gp} Tam Puan</b> alınırdı.</div>
+               <div class="mt-1"><span class="badge bg-danger-subtle text-danger border px-2 py-1">Birim (B) Başına: <b>-${birimBasiFark.toFixed(2)}</b></span> <small class="text-muted ms-1">Hedef A: ≤ <b>${fmtNum(hedefA)}</b></small></div>`;
     }
 
     document.getElementById('modalBaslik').innerHTML = `🎯 ${r.kod} - ${r.ad} <span class="badge bg-primary ms-1">${formatDonemAdi(r.donem)}</span>`;
