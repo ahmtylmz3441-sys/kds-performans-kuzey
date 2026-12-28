@@ -781,38 +781,62 @@
     border-spacing: 0;
     margin-bottom: 0;
 }
-#karsilastirmaTablo thead th {
+/* Tüm hücrelerde kompakt satır yüksekliği ve punto */
+#karsilastirmaTablo th,
+#karsilastirmaTablo td {
+    padding: 4px 7px !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+}
+#karsilastirmaTablo tbody .badge {
+    padding: 2px 6px !important;
+    font-size: 9.5px !important;
+}
+#karsilastirmaTablo tbody .mt-1 {
+    margin-top: 2px !important;
+}
+
+/* Üst Başlık + Toplam Puan + Rol Ortalaması hep birlikte sabit */
+#karsilastirmaTablo thead {
     position: sticky;
     top: 0;
-    z-index: 5;
+    z-index: 6;
+}
+#karsilastirmaTablo thead tr.table-light th {
     background-color: #f8fafc !important;
-    border-bottom: 2px solid #cbd5e1 !important;
-    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 5px 6px !important;
+    font-size: 11px !important;
 }
 #karsilastirmaTablo thead th.table-warning {
     background-color: #fef3c7 !important;
 }
-/* Yatay kaydırmada da Gösterge Listesi sütunu sabit kalsın */
+#karsilastirmaTablo thead tr.kars-row-toplam td {
+    background-color: #e0f2fe !important;
+    border-bottom: 1px solid #bae6fd !important;
+}
+#karsilastirmaTablo thead tr.kars-row-rol td {
+    background-color: #f8fafc !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+}
+
+/* Yatay kaydırmada Gösterge Listesi sütunu sabit ve biraz daha dar */
 #karsilastirmaTablo th:first-child,
 #karsilastirmaTablo td:first-child {
     position: sticky;
     left: 0;
-    min-width: 260px;
-    max-width: 320px;
+    min-width: 225px;
+    max-width: 270px;
     border-right: 2px solid #e2e8f0 !important;
 }
-#karsilastirmaTablo thead th:first-child {
-    z-index: 6;
+#karsilastirmaTablo thead th:first-child,
+#karsilastirmaTablo thead td:first-child {
+    z-index: 7;
 }
 #karsilastirmaTablo tbody td:first-child {
     z-index: 3;
     background-color: #ffffff;
-}
-#karsilastirmaTablo tbody tr.table-info td:first-child {
-    background-color: #cff4fc;
-}
-#karsilastirmaTablo tbody tr.table-light td:first-child {
-    background-color: #f8f9fa;
 }
         .kars-proj-badge {
     cursor: pointer;
@@ -3262,9 +3286,22 @@ window.donemselKarsilastir = async function() {
             </div>
             <button class="btn btn-sm btn-outline-success" style="border-radius:10px;" onclick="window.exportTableToExcel('karsilastirmaTablo', '${kurum.replace(/\\s+/g, '_')}_Donemsel_Karsilastirma')"><i class="bi bi-file-earmark-excel"></i> Excel'e Aktar</button>
         </div>
-        <div class="table-responsive kars-table-wrapper"><table id="karsilastirmaTablo" class="table table-bordered bg-white align-middle"><thead><tr class="table-light"><th>Gösterge Listesi</th>${seciliDonemler.map(d=>`<th class="text-center ${d===sonSeciliDonem?'table-warning border-warning':''}">${formatDonemAdi(d)} ${d===sonSeciliDonem?'<span class="badge bg-danger" style="font-size:9px;">Son Dönem</span>':''}<br><small class="text-muted" style="font-size:10.5px;">(GD / TR Ort)<br>(Puan / GP)</small></th>`).join('')}</tr></thead><tbody>
-        <tr class="table-info fw-bold text-dark"><td>🏆 TOPLAM PUAN</td>${seciliDonemler.map(d=>`<td class="text-center text-primary fs-5">${toplamlar[d].toplam_puan}</td>`).join('')}</tr>
-        <tr class="table-light text-secondary"><td>📊 ROL ORTALAMASI</td>${seciliDonemler.map(d=>`<td class="text-center">${toplamlar[d].rol_ortalamasi}</td>`).join('')}</tr>`;
+       <div class="table-responsive kars-table-wrapper"><table id="karsilastirmaTablo" class="table table-bordered bg-white align-middle">
+        <thead>
+            <tr class="table-light">
+                <th>Gösterge Listesi</th>
+                ${seciliDonemler.map(d=>`<th class="text-center ${d===sonSeciliDonem?'table-warning border-warning':''}">${formatDonemAdi(d)} ${d===sonSeciliDonem?'<span class="badge bg-danger" style="font-size:8.5px; padding:2px 5px;">Son</span>':''}<br><small class="text-muted" style="font-size:9px; font-weight:500;">GD / TR · Puan</small></th>`).join('')}
+            </tr>
+            <tr class="kars-row-toplam fw-bold text-dark">
+                <td>🏆 TOPLAM PUAN</td>
+                ${seciliDonemler.map(d=>`<td class="text-center text-primary" style="font-size:13px !important;">${toplamlar[d].toplam_puan}</td>`).join('')}
+            </tr>
+            <tr class="kars-row-rol text-secondary fw-semibold">
+                <td>📊 ROL ORTALAMASI</td>
+                ${seciliDonemler.map(d=>`<td class="text-center">${toplamlar[d].rol_ortalamasi}</td>`).join('')}
+            </tr>
+        </thead>
+        <tbody>`;
     
     let gosterilenSayac = 0;
 
