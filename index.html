@@ -4300,27 +4300,42 @@ if (baslikEl) {
                 : `<i class="bi bi-table text-primary me-2"></i>İki Tarih Arası Konsolide Durum Raporu (12 Değişken Tam Matris)`;
         }
 
-        const getRangeTotal = (hospital, keyword, isFlow) => {
-            let sum = 0, latestDate = null, latestValue = 0;
-            for (let i = 1; i < rows.length; i++) {
-                const r = rows[i];
-                const dStr = r[1], hName = r[2], vName = r[3], valStr = r[4];
-                if (!dStr || !hName || !vName) continue;
+        const cleanTr = (str) => (str || '')
+            .toString()
+            .trim()
+            .replace(/İ/g, 'I').replace(/ı/g, 'I').replace(/i/g, 'I')
+            .replace(/Ş/g, 'S').replace(/ş/g, 'S')
+            .replace(/Ğ/g, 'G').replace(/ğ/g, 'G')
+            .replace(/Ü/g, 'U').replace(/ü/g, 'U')
+            .replace(/Ö/g, 'O').replace(/ö/g, 'O')
+            .replace(/Ç/g, 'C').replace(/ç/g, 'C')
+            .toUpperCase()
+            .replace(/[\s\-_]+/g, '');
 
-                const d = parseSheetDate(dStr);
-                if (!d || isNaN(d.getTime())) continue;
+        const getRangeTotal = (hospital, keywords, isFlow) => {
+            const keywordList = Array.isArray(keywords) ? keywords : [keywords];
 
-                if (d >= basDate && d <= bitDate) {
-                    if (hName.trim().toLowerCase() === hospital.trim().toLowerCase()) {
-                        const cleanVarName = vName.trim().toUpperCase().replace(/ı/g, 'I').replace(/İ/g, 'İ').replace(/[\s\-_]+/g, '');
-                        const cleanKeyword = keyword.trim().toUpperCase().replace(/ı/g, 'I').replace(/İ/g, 'İ').replace(/[\s\-_]+/g, '');
+            for (const kw of keywordList) {
+                const cleanKeyword = cleanTr(kw);
+                let sum = 0, latestDate = null, latestValue = 0, matched = false;
 
-                        if (cleanVarName.includes(cleanKeyword)) {
-                            const num = parseFloat(valStr?.toString().replace(/\./g, '').replace(',', '.').trim());
-                            if (!isNaN(num)) {
-                                if (isFlow) sum += num;
-                                else {
-                                    if (!latestDate || d >= latestDate) {
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    const dStr = r[1], hName = r[2], vName = r[3], valStr = r[4];
+                    if (!dStr || !hName || !vName) continue;
+
+                    const d = parseSheetDate(dStr);
+                    if (!d || isNaN(d.getTime())) continue;
+
+                    if (d >= basDate && d <= bitDate) {
+                        if (cleanTr(hName) === cleanTr(hospital)) {
+                            const cleanVarName = cleanTr(vName);
+                            if (cleanVarName.includes(cleanKeyword)) {
+                                const num = parseFloat(valStr?.toString().replace(/\./g, '').replace(',', '.').trim());
+                                if (!isNaN(num)) {
+                                    matched = true;
+                                    if (isFlow) sum += num;
+                                    else if (!latestDate || d >= latestDate) {
                                         latestDate = d;
                                         latestValue = num;
                                     }
@@ -4329,8 +4344,9 @@ if (baslikEl) {
                         }
                     }
                 }
+                if (matched) return isFlow ? sum : latestValue;
             }
-            return isFlow ? sum : latestValue;
+            return 0;
         };
 
         let tableHtml = `
@@ -4367,13 +4383,29 @@ if (baslikEl) {
         };
 
         HOSPITALS.forEach(h => {
-            const yatak = getRangeTotal(h, "3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF) - KVC DAHİL", false);
-            const bos = getRangeTotal(h, "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK) - KVC DAHİL", false);
+const yatak = getRangeTotal(h, [
+                "3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF) - KVC DAHİL",
+                "3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF)",
+                "3.SEVİYE YOĞUN BAKIM YATAK SAYISI"
+            ], false);
+            const bos = getRangeTotal(h, [
+                "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK) - KVC DAHİL",
+                "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK)",
+                "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI"
+            ], false);
             const dolu = yatak - bos;
             const oranStr = yatak > 0 ? (dolu / yatak * 100).toFixed(2).replace('.', ',') : "0,00";
 
-            const kvcYatak = getRangeTotal(h, "KVC YB YATAK SAYISI (AKTİF)", false);
-            const kvcBos = getRangeTotal(h, "KVC YB BOŞ YATAK SAYISI", false);
+            const kvcYatak = getRangeTotal(h, [
+                "KVC YB YATAK SAYISI (AKTİF)",
+                "KVC YOĞUN BAKIM YATAK SAYISI (AKTİF)",
+                "KVC YB YATAK SAYISI",
+                "KVC YOĞUN BAKIM YATAK SAYISI"
+            ], false);
+            const kvcBos = getRangeTotal(h, [
+                "KVC YB BOŞ YATAK SAYISI",
+                "KVC YOĞUN BAKIM BOŞ YATAK SAYISI"
+            ], false);
             const kvcDolu = kvcYatak - kvcBos;
 
             const bekleyen = getRangeTotal(h, "YBÜ TALEBİ OLAN HASTA SAYISI", false);
