@@ -3949,7 +3949,7 @@ function renderETabloActiveView() {
         }
         
         const hospOptions = HOSPITALS.map(h => `<option value="${h}">${h}</option>`).join('');
-        const varOptions = VARIABLES.map(v => `<option value="${v}">${v}</option>`).join('');
+        const varOptions = ["Taburcu + Ex", ...VARIABLES].map(v => `<option value="${v}">${v}</option>`).join('');
         
         let html = `
             <div class="row g-3 mb-4 p-3 bg-light rounded border">
@@ -4026,16 +4026,15 @@ function updateTrendChart() {
             .replace(/Ç/g, 'C').replace(/ç/g, 'C')
             .toUpperCase().replace(/[\s\-_]+/g, '');
 
-        // Eski/yeni değişken adları uyumluluğu (- KVC DAHİL farkı için)
-        const varAliases = [variable];
-        if (variable === "3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF) - KVC DAHİL") {
-            varAliases.push("3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF)", "3.SEVİYE YOĞUN BAKIM YATAK SAYISI");
-        } else if (variable === "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK) - KVC DAHİL") {
-            varAliases.push("3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK)", "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI");
-        }
+const getDateValue = (date, targetVar) => {
+            const aliases = [targetVar];
+            if (targetVar === "3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF) - KVC DAHİL") {
+                aliases.push("3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF)", "3.SEVİYE YOĞUN BAKIM YATAK SAYISI");
+            } else if (targetVar === "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK) - KVC DAHİL") {
+                aliases.push("3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK)", "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI");
+            }
 
-        const dataPoints = chartDates.map(date => {
-            for (const alias of varAliases) {
+            for (const alias of aliases) {
                 const cleanAlias = cleanTrTrend(alias);
                 let total = 0, matched = false;
                 for (let i = 1; i < rows.length; i++) {
@@ -4054,6 +4053,14 @@ function updateTrendChart() {
                 if (matched) return total;
             }
             return 0;
+        };
+
+        const dataPoints = chartDates.map(date => {
+            if (variable === "Taburcu + Ex") {
+                return getDateValue(date, "3.SEVİYE YB DAN TABURCU HASTA SAYISI (24 SAATLİK)") +
+                       getDateValue(date, "3.SEVİYE YB DAN EX OLAN HASTA SAYISI (24 SAATLİK)");
+            }
+            return getDateValue(date, variable);
         });
 
         // Ondalıksız (Tam Sayı) Ortalama Hesabı
