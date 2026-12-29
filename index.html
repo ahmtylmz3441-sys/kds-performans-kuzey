@@ -4143,23 +4143,26 @@ function renderAylikKarsilastirmaView() {
                 </div>
             </div>
 
-            <!-- 2. GÜNLÜK TARİH ARALIĞI SEÇİM ALANI (Tam Matris Modu) -->
-            <div id="karsPanelGunluk" class="row g-3 align-items-center" style="display: none;">
-                <div class="col-md-4">
+<!-- 2. GÜNLÜK TARİH ARALIĞI & TEK TARİH SEÇİM ALANI (Tam Matris Modu) -->
+            <div id="karsPanelGunluk" class="row g-2 align-items-end" style="display: none;">
+                <div class="col-md-3 border-end pe-3">
+                    <label class="form-label small fw-bold text-primary mb-1">⚡ Tek Tarih Seç (Tek Gün)</label>
+                    <input type="date" id="karsTekTarih" class="form-control form-control-sm shadow-sm border-primary" onchange="window.tekTarihSecildi()">
+                </div>
+                <div class="col-md-3 ps-3">
                     <label class="form-label small fw-bold text-secondary mb-1">📅 Başlangıç Tarihi</label>
-                    <input type="date" id="karsGunBaslangic" class="form-control form-control-sm shadow-sm" onchange="window.updateAylikKarsilastirmaChart()">
+                    <input type="date" id="karsGunBaslangic" class="form-control form-control-sm shadow-sm" onchange="window.aralikTarihiDegisti()">
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label small fw-bold text-secondary mb-1">📅 Bitiş Tarihi</label>
-                    <input type="date" id="karsGunBitis" class="form-control form-control-sm shadow-sm" onchange="window.updateAylikKarsilastirmaChart()">
+                    <input type="date" id="karsGunBitis" class="form-control form-control-sm shadow-sm" onchange="window.aralikTarihiDegisti()">
                 </div>
-                <div class="col-md-4">
-                    <button class="btn btn-sm btn-primary w-100 fw-bold py-1.5 mt-4" style="border-radius:8px;" onclick="window.updateAylikKarsilastirmaChart()">
+                <div class="col-md-3">
+                    <button class="btn btn-sm btn-primary w-100 fw-bold py-1.5" style="border-radius:8px;" onclick="window.updateAylikKarsilastirmaChart()">
                         <i class="bi bi-funnel-fill me-1"></i> Raporu Getir
                     </button>
                 </div>
             </div>
-        </div>
 
         <!-- Grafik Alanı (Sadece Aylık Modda Görünür) -->
         <div id="karsGrafikKapsayici" class="border rounded p-3 bg-white shadow-sm mb-4" style="border-radius:14px;">
@@ -4210,7 +4213,25 @@ function renderAylikKarsilastirmaView() {
     window.karsilastirmaAktifMod = 'aylik';
     window.updateAylikKarsilastirmaChart();
 }
+window.tekTarihSecildi = function() {
+    const tekVal = document.getElementById('karsTekTarih')?.value;
+    if (!tekVal) return;
+    const basEl = document.getElementById('karsGunBaslangic');
+    const bitEl = document.getElementById('karsGunBitis');
+    if (basEl) basEl.value = tekVal;
+    if (bitEl) bitEl.value = tekVal;
+    window.updateAylikKarsilastirmaChart();
+};
 
+window.aralikTarihiDegisti = function() {
+    const basVal = document.getElementById('karsGunBaslangic')?.value;
+    const bitVal = document.getElementById('karsGunBitis')?.value;
+    const tekEl = document.getElementById('karsTekTarih');
+    if (tekEl) {
+        tekEl.value = (basVal && bitVal && basVal === bitVal) ? basVal : '';
+    }
+    window.updateAylikKarsilastirmaChart();
+};
 window.setKarsilastirmaModu = function(mod) {
     window.karsilastirmaAktifMod = mod;
     const panelAylik = document.getElementById('karsPanelAylik');
@@ -4259,11 +4280,24 @@ window.updateAylikKarsilastirmaChart = function() {
         const basDate = new Date(basVal);
         const bitDate = new Date(bitVal);
 
-        if (baslikEl) {
-            baslikEl.innerHTML = `📅 Seçilen Aralık: <b>${basVal.split('-').reverse().join('.')}</b> - <b>${bitVal.split('-').reverse().join('.')}</b>`;
+if (baslikEl) {
+            const basTr = basVal.split('-').reverse().join('.');
+            const bitTr = bitVal.split('-').reverse().join('.');
+            baslikEl.innerHTML = (basVal === bitVal)
+                ? `⚡ Seçilen Tek Tarih: <b>${basTr}</b>`
+                : `📅 Seçilen Aralık: <b>${basTr}</b> - <b>${bitTr}</b>`;
+        }
+if (baslikEl) {
+            const basTr = basVal.split('-').reverse().join('.');
+            const bitTr = bitVal.split('-').reverse().join('.');
+            baslikEl.innerHTML = (basVal === bitVal)
+                ? `⚡ Seçilen Tek Tarih: <b>${basTr}</b>`
+                : `📅 Seçilen Aralık: <b>${basTr}</b> - <b>${bitTr}</b>`;
         }
         if (tabloBaslikEl) {
-            tabloBaslikEl.innerHTML = `<i class="bi bi-table text-primary me-2"></i>İki Tarih Arası Konsolide Durum Raporu (12 Değişken Tam Matris)`;
+            tabloBaslikEl.innerHTML = (basVal === bitVal)
+                ? `<i class="bi bi-table text-primary me-2"></i>Tek Günlük Konsolide Durum Raporu (12 Değişken Tam Matris)`
+                : `<i class="bi bi-table text-primary me-2"></i>İki Tarih Arası Konsolide Durum Raporu (12 Değişken Tam Matris)`;
         }
 
         const getRangeTotal = (hospital, keyword, isFlow) => {
