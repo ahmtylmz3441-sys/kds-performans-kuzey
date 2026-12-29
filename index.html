@@ -3977,6 +3977,7 @@ function renderETabloActiveView() {
                 <div style="height:320px; position:relative;">
                     <canvas id="trendAnalysisCanvas"></canvas>
                 </div>
+        <div id="trendAvgSummary" class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center flex-wrap gap-2"></div>
             </div>
         `;
         
@@ -3999,11 +4000,13 @@ function renderETabloActiveView() {
         updateTrendChart();
     }
     
-    function updateTrendChart() {
+function updateTrendChart() {
         const rows = googleSheetsData.rawDATA;
         const hospital = document.getElementById('trendFilterHospital').value;
         const variable = document.getElementById('trendFilterVariable').value;
-        const range = document.getElementById('trendFilterRange').value;
+        const rangeEl = document.getElementById('trendFilterRange');
+        const range = rangeEl.value;
+        const rangeLabel = rangeEl.selectedOptions[0]?.text || 'Seçili Dönem';
         
         const sortedDates = getSortedDates(rows);
         let chartDates = [...sortedDates];
@@ -4012,14 +4015,62 @@ function renderETabloActiveView() {
             const limit = parseInt(range);
             chartDates = chartDates.slice(-limit);
         }
-        
+
+        const cleanTrTrend = (str) => (str || '')
+            .toString().trim()
+            .replace(/İ/g, 'I').replace(/ı/g, 'I').replace(/i/g, 'I')
+            .replace(/Ş/g, 'S').replace(/ş/g, 'S')
+            .replace(/Ğ/g, 'G').replace(/ğ/g, 'G')
+            .replace(/Ü/g, 'U').replace(/ü/g, 'U')
+            .replace(/Ö/g, 'O').replace(/ö/g, 'O')
+            .replace(/Ç/g, 'C').replace(/ç/g, 'C')
+            .toUpperCase().replace(/[\s\-_]+/g, '');
+
+        // Eski/yeni değişken adları uyumluluğu (- KVC DAHİL farkı için)
+        const varAliases = [variable];
+        if (variable === "3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF) - KVC DAHİL") {
+            varAliases.push("3.SEVİYE YOĞUN BAKIM YATAK SAYISI (AKTİF)", "3.SEVİYE YOĞUN BAKIM YATAK SAYISI");
+        } else if (variable === "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK) - KVC DAHİL") {
+            varAliases.push("3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI (24:00'DE ANLIK)", "3.SEVİYE YOĞUN BAKIM BOŞ YATAK SAYISI");
+        }
+
         const dataPoints = chartDates.map(date => {
-            return sumifs(rows, 4, [
-                { colIdx: 1, val: date },
-                { colIdx: 2, val: hospital },
-                { colIdx: 3, val: variable }
-            ]);
+            for (const alias of varAliases) {
+                const cleanAlias = cleanTrTrend(alias);
+                let total = 0, matched = false;
+                for (let i = 1; i < rows.length; i++) {
+                    const r = rows[i];
+                    if (!r[1] || !r[2] || !r[3]) continue;
+                    if (r[1].trim() === date &&
+                        cleanTrTrend(r[2]) === cleanTrTrend(hospital) &&
+                        cleanTrTrend(r[3]).includes(cleanAlias)) {
+                        const num = parseFloat((r[4] || '').toString().replace(/\./g, '').replace(',', '.').trim());
+                        if (!isNaN(num)) {
+                            total += num;
+                            matched = true;
+                        }
+                    }
+                }
+                if (matched) return total;
+            }
+            return 0;
         });
+
+        // Ondalıksız (Tam Sayı) Ortalama Hesabı
+        const toplam = dataPoints.reduce((acc, v) => acc + v, 0);
+        const ortalamaTamSayi = dataPoints.length > 0 ? Math.round(toplam / dataPoints.length) : 0;
+
+        const avgEl = document.getElementById('trendAvgSummary');
+        if (avgEl) {
+            avgEl.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2" style="font-size: 12.5px; border-radius: 8px;">
+                        <i class="bi bi-calculator me-1"></i> ${rangeLabel} Ortalama: <b class="fs-6 ms-1">${ortalamaTamSayi.toLocaleString('tr-TR')}</b>
+                    </span>
+                </div>
+                <small class="text-muted">${dataPoints.length} gün verisi üzerinden hesaplanmıştır</small>
+            `;
+        }
         
         document.getElementById('trendChartTitle').innerHTML = `<i class="bi bi-graph-up-arrow"></i> ${hospital} - <span class="text-primary small fw-semibold">${variable}</span> (Trend)`;
         
@@ -4048,6 +4099,9 @@ function renderETabloActiveView() {
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    layout: {
+                        padding: { top: 26, right: 16, left: 10 }
+                    },
                     plugins: {
                         legend: { display: false }
                     },
@@ -4056,6 +4110,7 @@ function renderETabloActiveView() {
                             grid: { display: false }
                         },
                         y: {
+                            grace: '15%',
                             grid: {
                                 color: 'rgba(0, 0, 0, 0.05)',
                                 borderDash: [5, 5]
@@ -4065,7 +4120,30 @@ function renderETabloActiveView() {
                             }
                         }
                     }
-                }
+                },
+                plugins: [{
+                    id: 'trendLineValueLabels',
+                    afterDatasetsDraw(chart) {
+                        const { ctx } = chart;
+                        const meta = chart.getDatasetMeta(0);
+                        if (!meta || !meta.data) return;
+
+                        ctx.save();
+                        const fontSize = chart.data.labels.length > 35 ? 9.5 : 11;
+                        ctx.font = `bold ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+                        ctx.fillStyle = '#1e293b';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'bottom';
+
+                        meta.data.forEach((point, index) => {
+                            const val = chart.data.datasets[0].data[index];
+                            if (val !== undefined && val !== null) {
+                                ctx.fillText(Math.round(val).toLocaleString('tr-TR'), point.x, point.y - 7);
+                            }
+                        });
+                        ctx.restore();
+                    }
+                }]
             });
         }
     }
