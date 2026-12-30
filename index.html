@@ -4258,7 +4258,12 @@ function renderAylikKarsilastirmaView() {
 
         <!-- Değişim & Fark Özeti Veya Tam Matris Tablo Alanı -->
         <div class="border rounded p-3 bg-white shadow-sm" style="border-radius:14px;">
-            <h6 class="fw-bold text-secondary mb-3" id="karsTabloBaslik"><i class="bi bi-arrow-left-right text-primary me-2"></i>Hastane Bazlı Değişim Özeti</h6>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold text-secondary mb-0" id="karsTabloBaslik"><i class="bi bi-arrow-left-right text-primary me-2"></i>Hastane Bazlı Değişim Özeti</h6>
+                <button class="btn btn-sm btn-outline-success fw-bold" style="border-radius:8px;" onclick="window.krizRaporExcelIndir()">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Excel'e Aktar
+                </button>
+            </div>
             <div id="karsTabloKapsayici" class="table-responsive">
                 <table class="table table-sm table-bordered table-hover align-middle mb-0" id="karsFarkTablo" style="font-size:11.5px;">
                     <thead class="table-dark">
@@ -4316,6 +4321,20 @@ window.aralikTarihiDegisti = function() {
         tekEl.value = (basVal && bitVal && basVal === bitVal) ? basVal : '';
     }
     window.updateAylikKarsilastirmaChart();
+};
+window.krizRaporExcelIndir = function() {
+    if (window.karsilastirmaAktifMod === 'gunluk') {
+        const basVal = document.getElementById('karsGunBaslangic')?.value || '';
+        const bitVal = document.getElementById('karsGunBitis')?.value || '';
+        const basTr = basVal.split('-').reverse().join('.');
+        const bitTr = bitVal.split('-').reverse().join('.');
+        const dosyaAdi = (basVal && basVal === bitVal)
+            ? `Kriz_Gunluk_Rapor_${basTr}`
+            : `Kriz_Gunluk_Rapor_${basTr}_${bitTr}`;
+        window.exportTableToExcel('karsGunlukTamMatrisTablo', dosyaAdi);
+    } else {
+        window.exportTableToExcel('karsFarkTablo', 'Kriz_Aylik_Karsilastirma');
+    }
 };
 window.setKarsilastirmaModu = function(mod) {
     window.karsilastirmaAktifMod = mod;
@@ -4435,7 +4454,7 @@ if (baslikEl) {
         };
 
         let tableHtml = `
-            <table class="table table-sm table-hover table-bordered bg-white align-middle mb-0" style="font-size: 11px;">
+            <table id="karsGunlukTamMatrisTablo" class="table table-sm table-hover table-bordered bg-white align-middle mb-0" style="font-size: 11px;">
                 <thead class="table-dark">
                     <tr>
                         <th>HASTANE</th>
